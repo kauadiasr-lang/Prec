@@ -62,6 +62,9 @@ function berserk(f) {
   return f.hero.passive === 'berserk' && f.hp < f.maxHp * PERK.rageAt ? 1 + PERK.rage : 1;
 }
 
+/* Upward speed of a jump: high enough for anyone to clear a rival's head. */
+const jumpSpeed = f => 11.5 + f.hero.stats.jump * 0.35;
+
 function physics(f) {
   f.vy += GRAVITY;
   f.y += f.vy;
@@ -385,10 +388,10 @@ function updateFighter(m, i, bits) {
   const speed = st.spd * (f.hero.passive === 'swift' ? PERK.speed : 1) * (f.slow > 0 ? 0.55 : 1);
   const slide = syn.burrow && f.crouch && !f.blocking ? 0.6 : 0;
   if (f.onGround) f.vx = (f.blocking || f.root > 0) ? 0 : dir * speed * (f.crouch ? slide : 1);
-  else f.vx = dir * speed * 0.85;
+  else f.vx = dir * speed * 1.2;
 
   if (f.onGround && up && !f.crouch && !f.blocking && f.root === 0) {
-    f.vy = -st.jump;
+    f.vy = -jumpSpeed(f);
     f.onGround = false;
   }
 
@@ -453,10 +456,11 @@ function reflect(m, i, move) {
 function separate(m) {
   const a = m.fighters[0], b = m.fighters[1];
   const dx = b.x - a.x, ov = FIGHTER_W - Math.abs(dx);
-  if (ov > 0) {
-    const s = dx >= 0 ? 1 : -1;
-    a.x -= s * ov / 2;
-    b.x += s * ov / 2;
+  // bodies only bump when they are at about the same height: one can jump over the other
+  if (ov > 0 && Math.abs(a.y - b.y) < FIGHTER_H * 0.6) {
+    const s = dx >= 0 ? 1 : -1, push = Math.min(ov / 2, 9);   // landing on someone slides off
+    a.x -= s * push;
+    b.x += s * push;
     a.x = clamp(a.x, FIGHTER_W / 2, STAGE_W - FIGHTER_W / 2);
     b.x = clamp(b.x, FIGHTER_W / 2, STAGE_W - FIGHTER_W / 2);
   }

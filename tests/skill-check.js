@@ -34,6 +34,12 @@ const results = vm.runInContext(`(() => {
   s = setup(); const plain = jab(s);
   s = setup(); run(s, 1, 0, BTN.HP); const countered = jab(s);
   check('interrupting an attack hurts more (' + plain + ' -> ' + countered + ')', countered > plain);
+  // the lowest, slowest jumper can still cross over the rival
+  s = setup(); s.a.hero.stats.jump = 9; s.a.hero.stats.spd = 2.4; s.a.hero.passive = 'thorns';
+  s.a.x = 400; s.d.x = 458; run(s, 1, BTN.U | BTN.R); run(s, 75, BTN.R);
+  check('any jump crosses over the rival', s.a.x > s.d.x && s.a.onGround);
+  s = setup(); s.a.x = 400; s.d.x = 456; run(s, 60, BTN.R);
+  check('walking does not pass through', s.a.x < s.d.x);
   return out;
 })()`, ctx);
 let failed = 0;

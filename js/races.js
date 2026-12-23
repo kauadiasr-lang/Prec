@@ -63,7 +63,7 @@ const SYNERGIES = {
       const f = m.fighters[i];
       if (f.onGround) { f.airJump = 1; return; }
       if ((pressed & BTN.U) && f.airJump > 0 && f.state === 'jump') {
-        f.airJump = 0; f.vy = -f.hero.stats.jump * 0.85;
+        f.airJump = 0; f.vy = -jumpSpeed(f) * 0.85;
         fxEvent(m, 'splash', 'natureza', f.x, f.y);
         fxEvent(m, 'heal', 'natureza', f.x, f.y);
       }
