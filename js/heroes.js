@@ -20,6 +20,16 @@ class Rng {
   pick(arr) { return arr[Math.floor(this.next() * arr.length)]; }
 }
 
+/* Numbers of the specials and passives (balanced with tools/tune-perks.js). */
+const PERK = {
+  regen: 0.0005,          // share of max life recovered per frame
+  thorns: 0.1,            // share of damage sent back
+  rage: 0.25, rageAt: 0.35,
+  speed: 1.15, haste: 1,  // Pés leves: walking and attacking
+  orb: 11, quake: 14, blink: 12, dash: 10, drain: 10, drainHeal: 0.5,
+  shieldCut: 0.55, shieldTime: 100,
+};
+
 const SPECIALS = [
   { key: 'orb',    name: 'Orbe',          desc: 'Dispara um projétil à frente', cd: 150 },
   { key: 'dash',   name: 'Investida',     desc: 'Avança e golpeia', cd: 120 },

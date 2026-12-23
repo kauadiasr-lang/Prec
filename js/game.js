@@ -490,9 +490,10 @@ function burst(x, y, syn, n) {
 function onEvent(ev) {
   switch (ev.type) {
     case 'intro':
-      announce(`ROUND ${ev.round}`, 1.1);
+      showHeroIntro(ev.round);
       break;
     case 'fight':
+      $('intro').classList.add('hidden');
       announce('LUTA!', 0.7);
       break;
     case 'hit':
@@ -611,6 +612,7 @@ function frame(now) {
   }
   G.fx.update(dt / 1000);
   consumeEvents();
+  tickHeroIntro();
   drawFrame(now);
   INPUT.endFrame();
   checkOver();
@@ -662,6 +664,25 @@ function heroSheet(h, mine) {
     <p><i>Passiva · ${esc(pa.name)}</i> ${esc(pa.desc)}</p>
     <p><i>Arma · ${esc(w.name)}</i> ${esc(w.bonus)}</p>
   </div>`;
+}
+
+/* Before each round: who you are and what you can do, while the clock runs down. */
+function showHeroIntro(round) {
+  const [me, foe] = [G.match.fighters[G.localIdx].hero, G.match.fighters[1 - G.localIdx].hero];
+  $('intro-round').textContent = `ROUND ${round}`;
+  $('intro-hero').innerHTML = heroSheet(me, true);
+  $('intro-foe').textContent = `Contra ${foe.name} · ${className(foe)} · ${synergyOf(foe).name}`;
+  $('intro').classList.remove('hidden');
+  paintPortrait($('intro-art'), me);
+}
+
+function tickHeroIntro() {
+  const m = G.match, on = m.phase === 'intro';
+  $('intro').classList.toggle('hidden', !on);
+  if (!on) return;
+  const left = INTRO_FRAMES - m.t;
+  $('intro-bar').style.width = `${left / INTRO_FRAMES * 100}%`;
+  $('intro-count').textContent = Math.ceil(left / 60);
 }
 
 /* ---------------- wiring ---------------- */

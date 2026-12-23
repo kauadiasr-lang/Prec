@@ -71,7 +71,10 @@ module.exports = { run, ctx };
 
 if (!isMainThread) {
   const { matches, seed, tune } = workerData;
-  if (tune) vm.runInContext(`Object.assign(TUNE, ${JSON.stringify(tune)})`, ctx);
+  if (tune) {
+    const { perk, ...factors } = tune;
+    vm.runInContext(`Object.assign(TUNE, ${JSON.stringify(factors)}); Object.assign(PERK, ${JSON.stringify(perk || {})})`, ctx);
+  }
   parentPort.postMessage(simulate(matches, seed));
 } else if (require.main === module) {
   const [matches = 20000, seed = 1] = process.argv.slice(2).map(Number);

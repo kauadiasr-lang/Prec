@@ -9,7 +9,7 @@
 const STAGE_W = 960, STAGE_H = 540, GROUND = 430;
 const FIGHTER_W = 56, FIGHTER_H = 118;
 const GRAVITY = 0.62;
-const INTRO_FRAMES = 110, END_FRAMES = 150, ROUND_FRAMES = 3600, ROUNDS_TO_WIN = 2;
+const INTRO_FRAMES = 300, END_FRAMES = 150, ROUND_FRAMES = 3600, ROUNDS_TO_WIN = 2;
 
 /* Input bits sent every frame by each player. */
 const BTN = { L: 1, R: 2, U: 4, D: 8, LP: 16, HP: 32, SP: 64, BL: 128, WP: 256 };
@@ -59,7 +59,7 @@ function newFighter(hero, x, facing) {
 }
 
 function berserk(f) {
-  return f.hero.passive === 'berserk' && f.hp < f.maxHp * 0.35 ? 1.25 : 1;
+  return f.hero.passive === 'berserk' && f.hp < f.maxHp * PERK.rageAt ? 1 + PERK.rage : 1;
 }
 
 function physics(f) {
@@ -77,7 +77,7 @@ function startMove(f, mv) {
   const art = artOf(f.hero);
   const syn = synergyOf(f.hero);
   const quick = syn.haste && f.match ? syn.haste(f.match, f.side) : 1;
-  f.atk = scaleMove(mv, f.hero.stats.aspd * weaponOf(f.hero).aspd * (art.haste ? art.haste(f) : 1) * quick);
+  f.atk = scaleMove(mv, f.hero.stats.aspd * weaponOf(f.hero).aspd * (f.hero.passive === 'swift' ? PERK.haste : 1) * (art.haste ? art.haste(f) : 1) * quick);
   if (syn.longArm && mv.name === 'Soco') f.atk.reach *= syn.longArm;
   if (syn.sweeping === mv.name) f.atk.around = true;
   f.st = 0;
@@ -128,7 +128,7 @@ function applyHit(m, ai, di, move, raw, src = 'proj') {
     }
     return;
   }
-  const shield = d.shield > 0 && fx !== 'sombra' ? 0.45 : 1;
+  const shield = d.shield > 0 && fx !== 'sombra' ? 1 - PERK.shieldCut : 1;
   const soften = theirs.defend ? theirs.defend(m, d, a, move, di, src) : 1;
   if (soften === 0) return;                  // the blow passes through
   const dmg = Math.max(1, Math.round(raw * shield * soften * weaponOf(d.hero).guard * (fx === 'sombra' ? 1.25 : 1)));
@@ -149,7 +149,7 @@ function applyHit(m, ai, di, move, raw, src = 'proj') {
   else if (fx === 'raio') { d.lock += 14 * k; d.zap = 26 * k; }
   else if (fx === 'agua') d.vx *= 2.4 * k;
   else if (fx === 'arcano') { d.cd += 90 * k; d.wcd += 90 * k; }
-  if (move.drain) a.hp = Math.min(a.maxHp, a.hp + dmg * 0.5);
+  if (move.drain) a.hp = Math.min(a.maxHp, a.hp + dmg * PERK.drainHeal);
   m.events.push({ type: 'hit', x: d.x, y: d.y - FIGHTER_H * 0.6, dmg, big: move.dmg >= 10, syn: a.hero.syn, combo: a.combo });
   if (art.onHit && d.hp > 0) art.onHit(m, ai, di, move, dmg);
   if (m.phase !== 'fight') return;
@@ -158,7 +158,7 @@ function applyHit(m, ai, di, move, raw, src = 'proj') {
   if (theirs.onHurt && d.hp > 0) theirs.onHurt(m, di, ai, move, dmg, src);
   if (m.phase !== 'fight') return;
   if (d.hero.passive === 'thorns' && d.hp > 0) {
-    a.hp -= Math.max(1, Math.round(dmg * 0.1));
+    a.hp -= Math.max(1, Math.round(dmg * PERK.thorns));
     if (a.hp <= 0) { a.hp = 0; endRound(m, di, 'ko'); return; }
   }
   if (d.hp <= 0 && !revive(m, di)) { d.hp = 0; endRound(m, ai, 'ko'); }
@@ -201,20 +201,20 @@ function startSpecial(m, i) {
   const power = f.hero.stats.dmg * weaponOf(f.hero).dmg * berserk(f);
   const hue = f.hero.syn.hue;
   if (key === 'orb') {
-    spawnProj(m, i, f.x + f.facing * 30, f.y - 60, f.facing * (5 + f.hero.stats.spd * 0.6), 9, 160, PROJ_MOVES.orb, 11 * power, hue, 'orb');
+    spawnProj(m, i, f.x + f.facing * 30, f.y - 60, f.facing * (5 + f.hero.stats.spd * 0.6), 9, 160, PROJ_MOVES.orb, PERK.orb * power, hue, 'orb');
     castState(f, 18);
   } else if (key === 'quake') {
-    spawnProj(m, i, f.x + f.facing * 18, GROUND, f.facing * 6.5, 16, 90, PROJ_MOVES.quake, 14 * power, hue, 'quake');
+    spawnProj(m, i, f.x + f.facing * 18, GROUND, f.facing * 6.5, 16, 90, PROJ_MOVES.quake, PERK.quake * power, hue, 'quake');
     castState(f, 22);
   } else if (key === 'shield') {
-    f.shield = 100;
+    f.shield = PERK.shieldTime;
     castState(f, 30);
   } else if (key === 'blink') {
     f.x = clamp(o.x + (f.x < o.x ? 44 : -44), FIGHTER_W / 2, STAGE_W - FIGHTER_W / 2);
     f.facing = o.x >= f.x ? 1 : -1;
-    startMove(f, SPECIAL_MOVES.blink);
+    startMove(f, Object.assign({}, SPECIAL_MOVES.blink, { dmg: PERK.blink }));
   } else {
-    startMove(f, SPECIAL_MOVES[key]); // dash, drain
+    startMove(f, Object.assign({}, SPECIAL_MOVES[key], { dmg: PERK[key] })); // dash, drain
   }
 }
 
@@ -274,7 +274,7 @@ function updateFighter(m, i, bits) {
     }
   }
   if (f.comboT > 0) { f.comboT--; if (f.comboT === 0) f.combo = 0; }
-  if (f.hero.passive === 'regen' && f.hp > 0 && f.hp < f.maxHp) f.hp = Math.min(f.maxHp, f.hp + f.maxHp * 0.0005);
+  if (f.hero.passive === 'regen' && f.hp > 0 && f.hp < f.maxHp) f.hp = Math.min(f.maxHp, f.hp + f.maxHp * PERK.regen);
 
   if (f.state === 'ko') { f.vx *= 0.9; physics(f); return; }
   for (const k of ['gate', 'down']) if (f[k] > 0) f[k]--;
@@ -342,7 +342,7 @@ function updateFighter(m, i, bits) {
     if (f.still === 120) { f.hidden = 300; fxEvent(m, 'void', 'sombra', f.x, f.y - 60); }
   }
   const dir = (left ? -1 : 0) + (right ? 1 : 0);
-  const speed = st.spd * (f.hero.passive === 'swift' ? 1.15 : 1) * (f.slow > 0 ? 0.55 : 1);
+  const speed = st.spd * (f.hero.passive === 'swift' ? PERK.speed : 1) * (f.slow > 0 ? 0.55 : 1);
   const slide = syn.burrow && f.crouch && !f.blocking ? 0.6 : 0;
   if (f.onGround) f.vx = (f.blocking || f.root > 0) ? 0 : dir * speed * (f.crouch ? slide : 1);
   else f.vx = dir * speed * 0.85;

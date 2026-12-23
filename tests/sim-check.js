@@ -86,7 +86,7 @@ check('a standing guard stops thrown things', run(`
     const a = mk(), b = mk();
     a.syn.hue = 40; b.syn.hue = 40;          // both Raio: the thrown spear
     const m = createMatch({ mode: 'fixed', seed: 1, heroes: [a, b] });
-    for (let i = 0; i < 111; i++) stepMatch(m, [0, 0]);
+    while (m.phase === 'intro') stepMatch(m, [0, 0]);
     m.fighters[0].x = 300; m.fighters[1].x = 600;
     stepMatch(m, [0, BTN.WP]);
     for (let i = 0; i < 80; i++) stepMatch(m, [BTN.BL, 0]);

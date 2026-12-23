@@ -22,7 +22,7 @@ const results = vm.runInContext(`(function () {
   // a fresh fight with the two fighters "gap" apart; the rival is neutral steel
   const setup = (weapon, el, gap, rival = ['espada', 'arcano']) => {
     const m = createMatch({ mode: 'fixed', seed: 1, heroes: [hero(weapon, el), hero(...rival)] });
-    for (let i = 0; i < 111; i++) stepMatch(m, [0, 0]);
+    while (m.phase === 'intro') stepMatch(m, [0, 0]);
     const [a, d] = m.fighters;
     a.x = 300; d.x = 300 + gap;
     return { m, a, d };

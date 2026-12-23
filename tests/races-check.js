@@ -24,7 +24,7 @@ const results = vm.runInContext(`(function () {
   const PLAIN = 'humano|ninja';
   const setup = (key, gap = 62, o = {}) => {
     const m = createMatch({ mode: 'fixed', seed: o.seed || 1, heroes: [hero(key, o.weapon, o.el), hero(o.rival || PLAIN, o.rweapon, o.rel)] });
-    for (let i = 0; i < 111; i++) stepMatch(m, [0, 0]);
+    while (m.phase === 'intro') stepMatch(m, [0, 0]);
     const [a, d] = m.fighters;
     a.x = 300; d.x = 300 + gap;
     return { m, a, d };
