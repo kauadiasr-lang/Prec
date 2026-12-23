@@ -237,7 +237,8 @@ function startLocal(mode, seed, heroes) {
   G.netMode = false;
   G.localIdx = 0;
   G.net = null;
-  G.bot = new Bot(seed ^ 0x51ed, 1);
+  G.level = document.querySelector('input[name=level]:checked').value;
+  G.bot = new Bot(seed ^ 0x51ed, LEVELS[G.level]);
   G.match = createMatch({ mode, seed, heroes });
   beginFight();
 }
@@ -551,7 +552,7 @@ function finishMatch() {
   if (winner === G.localIdx) { title = 'VITÓRIA'; G.meta.stats.wins++; }
   else if (winner < 0) title = 'EMPATE';
   else { title = 'DERROTA'; G.meta.stats.losses++; }
-  if (m && m.mode === 'fixed') reward = winner === G.localIdx ? WIN_REWARD : LOSS_REWARD;
+  if (m && m.mode === 'fixed') reward = winner === G.localIdx ? Math.round(WIN_REWARD * (G.netMode ? 1 : LEVEL_REWARD[G.level])) : LOSS_REWARD;
   G.meta.coins += reward;
   saveMeta();
   const mine = scores[G.localIdx], theirs = scores[1 - G.localIdx];

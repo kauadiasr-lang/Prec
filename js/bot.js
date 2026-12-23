@@ -4,6 +4,10 @@
    produces input bits, so it never affects the lockstep.
    ============================================================ */
 
+/* Difficulty = how often the robot reacts and attacks. */
+const LEVELS = { facil: 0.5, normal: 1, dificil: 2.2 };
+const LEVEL_REWARD = { facil: 0.6, normal: 1, dificil: 1.6 };
+
 class Bot {
   constructor(seed, level = 1) {
     this.rng = new Rng(seed >>> 0);
@@ -18,6 +22,13 @@ class Bot {
     const ad = Math.abs(dist);
     const toward = dist >= 0 ? BTN.R : BTN.L;
     const away = dist >= 0 ? BTN.L : BTN.R;
+
+    // only the hard robot reads what is flying at it: jumps low things, blocks the rest
+    if (this.level > 1.5 && me.match) {
+      const p = me.match.projs.find(q => q.owner !== me.side && !q.noHit && q.delay <= 0 &&
+        Math.abs(q.x - me.x) < 130 && (q.x - me.x) * q.vx < 0);
+      if (p && r() < 0.6) return p.move.zone === 'low' ? BTN.U | toward : BTN.BL;
+    }
 
     // defence: guard when the opponent is attacking within range
     const threatening = (opp.state === 'attack' || opp.state === 'cast') && ad < 130;

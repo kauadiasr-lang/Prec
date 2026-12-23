@@ -244,6 +244,10 @@ Cada herói sorteia uma raça e um dos seis lutadores. A dupla forma uma sinergi
 | Cavaleiro | Cavaleiro Caído | Devolve 25% do dano dos golpes que bloqueia. |
 | Místico | Colecionador | Cada round vencido dá +10% de dano. |
 
+## Dificuldade do robô
+
+Contra o robô dá para escolher Fácil, Normal ou Difícil. Vencer no Modo Fixo rende 60%, 100% ou 160% das moedas.
+
 ## Celular e controle
 
 No celular e no tablet, direcional e botões aparecem na tela. Um controle de videogame também funciona: A soco, B forte, X especial, Y arma, gatilhos bloqueiam, Start pausa.

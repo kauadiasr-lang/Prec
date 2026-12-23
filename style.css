@@ -130,3 +130,6 @@ body.touch .keys { display: none; }
   body.touch #v-fight #touch-buttons { grid-auto-rows: 54px; grid-template-columns: repeat(6, 26px); }
   body.touch #v-fight #touch-pause { position: absolute; left: 50%; bottom: 0; transform: translateX(-50%); }
 }
+
+/* difficulty only matters against the robot */
+#v-setup:has(input[value=code]:checked) #level-box { display: none; }
