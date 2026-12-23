@@ -110,6 +110,7 @@ function applyHit(m, ai, di, move, raw, src = 'proj') {
     return;
   }
   if (beats(elementOf(a.hero).key, elementOf(d.hero).key)) raw *= 1.15;
+  raw *= matchup(m, ai, di);
   if (art.boost) raw *= art.boost(a, d, move);
   const mine = synergyOf(a.hero), theirs = synergyOf(d.hero);
   if (mine.boost) raw *= mine.boost(m, a, d, move, ai, src);

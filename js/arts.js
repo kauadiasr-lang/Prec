@@ -21,7 +21,7 @@ const fxEvent = (m, kind, el, x, y, x2) => m.events.push({ type: 'fx', kind, el,
 function tickDamage(m, ai, di, n) {
   const d = m.fighters[di];
   if (m.phase !== 'fight' || d.hp <= 0) return;
-  d.hp -= n;
+  d.hp -= n * matchup(m, ai, di);
   if (d.hp <= 0 && !revive(m, di)) { d.hp = 0; endRound(m, ai, 'ko'); }
 }
 

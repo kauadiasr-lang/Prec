@@ -6,9 +6,10 @@ const path = require('path');
 const vm = require('vm');
 
 const ctx = vm.createContext({ console, Math, JSON, Set, Map, Number, String, Object, Array });
-for (const f of ['core.js', 'heroes.js', 'races.js', 'weapons.js', 'elements.js', 'arts.js', 'fight.js', 'bot.js']) {
+for (const f of ['core.js', 'heroes.js', 'races.js', 'weapons.js', 'elements.js', 'arts.js', 'fight.js', 'balance.js', 'bot.js']) {
   vm.runInContext(fs.readFileSync(path.join(__dirname, '..', 'js', f), 'utf8'), ctx, { filename: f });
 }
+vm.runInContext('TUNE.class = {}; TUNE.synergy = {};', ctx);   // behaviour is checked without balance factors
 
 const results = vm.runInContext(`(function () {
   const hue = el => (ELEMENTS.find(x => x.key === el).from + 20) % 360;

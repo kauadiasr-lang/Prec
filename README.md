@@ -244,6 +244,17 @@ Cada herói sorteia uma raça e um dos seis lutadores. A dupla forma uma sinergi
 | Cavaleiro | Cavaleiro Caído | Devolve 25% do dano dos golpes que bloqueia. |
 | Místico | Colecionador | Cada round vencido dá +10% de dano. |
 
+## Equilíbrio
+
+Cada classe e cada sinergia tem um fator de força em `js/balance.js`. Ele aumenta ou reduz o dano que o herói causa e recebe, sem mudar o que o poder faz. Acima de 1 fortalece, abaixo de 1 enfraquece.
+
+Os fatores são calculados por `tools/tune.js` com lutas entre robôs, com atributos iguais. Em 60 mil lutas de conferência, todas as classes e sinergias venceram entre 47% e 55%. Passivas e especiais ainda não foram ajustados.
+
+```
+node tools/balance.js      # mede as taxas de vitória
+node tools/tune.js         # recalcula os fatores
+```
+
 ## Elemento e aparência
 
 O elemento vem da cor da sinestesia: Fogo, Raio, Natureza, Gelo, Água, Arcano ou Sombra. Cada um tem sua aura (chamas, faíscas, folhas, neve, bolhas, runas, fumaça). A aparência também muda com as características:
@@ -277,6 +288,7 @@ js/weapondraw.js   Desenho das armas
 js/arts.js         As 42 classes (regras)
 js/artsdraw.js     Visual das classes
 js/races.js        Raças e sinergias (regras)
+js/balance.js      Fatores de equilíbrio
 js/sprites.js      Lutadores pintados: poses, cor de cada herói, retratos (só visual)
 js/atlas.js        Tabela de quadros, gerada por tools/cut_sprites.py
 assets/fighters/   Atlas dos 6 lutadores (+ camada do azul que recebe a cor do herói)
