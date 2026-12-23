@@ -77,6 +77,21 @@
     </div>
     <div class="cols">
       <div class="box">
+        <h3>Criar sala</h3>
+        <button id="btn-room-create" class="big">CRIAR SALA</button>
+        <output id="room-code">· · · · ·</output>
+        <p class="hint">Fale estas 5 letras para o seu amigo.</p>
+      </div>
+      <div class="box">
+        <h3>Entrar na sala</h3>
+        <input id="room-input" maxlength="5" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="ABCDE" aria-label="Código da sala">
+        <button id="btn-room-join" class="big">ENTRAR</button>
+      </div>
+    </div>
+    <details id="long-codes">
+      <summary>Sem servidor: código longo (se as 5 letras não funcionarem)</summary>
+    <div class="cols">
+      <div class="box">
         <h3>Criar partida (anfitrião)</h3>
         <button id="btn-host">Gerar meu código</button>
         <label>Seu código<textarea id="host-code" readonly rows="5"></textarea></label>
@@ -90,6 +105,7 @@
         <label>Envie esta resposta ao anfitrião<textarea id="guest-answer" readonly rows="5"></textarea></label>
       </div>
     </div>
+    </details>
   </section>
 
   <!-- ============ FIGHT ============ -->
@@ -150,7 +166,7 @@
       <p><b>Modo Fixo:</b> você começa com 1000 moedas. Sortear um soldado custa 200. Seu time guarda até 3 soldados; para trocar, apague um. Antes de cada partida escolha um soldado.</p>
       <p><b>Modo Sorte:</b> a cada rodada são sorteados dois heróis novos, um para cada lado. Nenhum herói se repete na mesma partida.</p>
       <h3>Adversário</h3>
-      <p><b>Robô:</b> a CPU luta contra você. <b>Código:</b> um anfitrião gera um código, o convidado cola e devolve a resposta; a luta acontece entre os dois computadores, sem servidor. Os códigos contêm endereços de rede: compartilhe só com quem você vai jogar.</p>
+      <p><b>Robô:</b> a CPU luta contra você. <b>Código:</b> um jogador cria a sala e passa 5 letras; o outro digita e entra. A luta vai direto entre os dois aparelhos; só o encontro usa um servidor público (PeerJS), por onde passam os endereços de rede dos dois. Jogue apenas com quem você conhece.</p>
       <h3>Controles</h3>
       <p>A/D mover · W pular · S agachar · I bloquear (agachado bloqueia golpes baixos) · J soco leve · K golpe forte · L especial · U poder da arma · S+J chute baixo · S+K rasteira · no ar, J/K chute aéreo.</p>
       <p><b>Celular:</b> os botões aparecem abaixo da arena (deite o aparelho para ver tudo maior). <b>Controle:</b> A soco, B forte, X especial, Y arma, gatilhos bloqueiam, Start pausa.</p>
@@ -182,6 +198,8 @@
 <script src="js/bot.js"></script>
 <script src="js/net.js"></script>
 <script src="js/touch.js"></script>
+<script src="js/vendor/peerjs.min.js"></script>
+<script src="js/room.js"></script>
 <script src="js/game.js"></script>
 </body>
 </html>

@@ -283,7 +283,9 @@ function onStartSetup() {
   if (opp === 'robot') startRobotMatch();
   else {
     closeNet();
-    $('lobby-status').textContent = 'Crie um código (anfitrião) ou cole o código de um amigo (convidado).';
+    $('lobby-status').textContent = 'Crie uma sala ou digite as 5 letras do seu amigo.';
+    $('room-code').textContent = '· · · · ·';
+    $('room-input').value = '';
     $('host-code').value = '';
     $('host-answer').value = '';
     $('guest-offer').value = '';
@@ -313,6 +315,43 @@ function wireNet(peer) {
   };
   peer.onMessage = onNetMessage;
   peer.onClose = onNetClosed;
+}
+
+/* 5-letter rooms (room.js); the long codes below stay as a fallback. */
+async function onRoomCreate() {
+  ensureAudio();
+  closeNet();
+  const peer = G.net = new RoomPeer();
+  G.role = 'host';
+  wireNet(peer);
+  setLobbyStatus('Criando sala…');
+  $('room-code').textContent = '· · · · ·';
+  try {
+    const code = await peer.create();
+    if (G.net !== peer) { peer.close(); return; }          // left the lobby meanwhile
+    $('room-code').textContent = code;
+    setLobbyStatus('Sala criada. Fale o código e espere o seu amigo…');
+  } catch (e) {
+    if (G.net === peer) setLobbyStatus('Não consegui falar com o servidor de salas. Tente de novo ou use o código longo abaixo.');
+  }
+}
+
+async function onRoomJoin() {
+  ensureAudio();
+  const code = cleanRoom($('room-input').value);
+  if (code.length !== 5) { setLobbyStatus('O código tem 5 letras.'); return; }
+  closeNet();
+  const peer = G.net = new RoomPeer();
+  G.role = 'guest';
+  wireNet(peer);
+  setLobbyStatus('Procurando a sala…');
+  const say = text => { if (G.net === peer) setLobbyStatus(text); };
+  try {
+    await peer.join(code, () => say('Sala não encontrada. Confira as 5 letras.'));
+    setTimeout(() => { if (!G.netMode && peer.conn && !peer.conn.open && $('lobby-status').textContent === 'Procurando a sala…') say('Não consegui conectar. Confira as letras ou peça uma sala nova.'); }, 15000);
+  } catch (e) {
+    say('Não consegui falar com o servidor de salas. Tente de novo ou use o código longo abaixo.');
+  }
 }
 
 async function onHost() {
@@ -697,6 +736,10 @@ function bindUI() {
   on('btn-setup-fixed', () => { G.setupMode = 'fixed'; renderSetup(); show('setup'); });
   on('btn-start', onStartSetup);
   on('btn-lobby-back', () => { closeNet(); renderSetup(); show('setup'); });
+  on('btn-room-create', onRoomCreate);
+  on('btn-room-join', onRoomJoin);
+  $('room-input').addEventListener('input', e => { e.target.value = cleanRoom(e.target.value); });
+  $('room-input').addEventListener('keydown', e => { if (e.key === 'Enter') onRoomJoin(); });
   on('btn-host', onHost);
   on('btn-host-connect', onHostConnect);
   on('btn-guest-join', onGuestJoin);

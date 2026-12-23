@@ -21,7 +21,11 @@ Os dois modos são melhor de três rounds. Vence quem zerar a vida do rival, ou 
 ## Adversário
 
 - **Robô:** a CPU luta contra você. No Modo Fixo o robô também recebe um herói sorteado, único em relação ao seu.
-- **Código:** jogo entre dois computadores, sem servidor.
+- **Código:** jogo entre dois aparelhos.
+  1. Um jogador clica em *Criar sala* e fala as **5 letras** para o amigo.
+  2. O amigo digita as letras e clica em *Entrar*.
+  - A sala usa o servidor público do [PeerJS](https://peerjs.com) para os dois se encontrarem. Os endereços de rede dos dois passam por ele, e quando não há caminho direto o PeerJS pode retransmitir a partida. Jogue só com quem você conhece.
+- **Código longo (sem servidor de salas):** se as 5 letras não funcionarem, abra *Sem servidor* na mesma tela.
   1. O **anfitrião** escolhe o modo, clica em *Gerar meu código* e envia o código ao amigo.
   2. O **convidado** cola o código, clica em *Gerar resposta* e devolve a resposta.
   3. O anfitrião cola a resposta e clica em *Conectar*.
@@ -306,6 +310,7 @@ tools/             Recorte das folhas (Python: Pillow, NumPy, SciPy)
 js/render.js       Cenários, câmera, efeitos, projéteis e HUD (só visual)
 js/bot.js          CPU local (só gera entradas)
 js/net.js          Conexão P2P com códigos copiar-e-colar e buffers do lockstep
+js/room.js         Salas de 5 letras (usa js/vendor/peerjs.min.js, licença MIT)
 js/game.js         Telas, economia, saves, fluxo das partidas e loop principal
 tests/sim-check.js Testes de determinismo e de regras
 ```
