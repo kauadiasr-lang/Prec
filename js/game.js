@@ -58,6 +58,15 @@ const cardHeroes = new Map();
 const $ = id => document.getElementById(id);
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
+/* Two players on one keyboard: the first keeps WASD and J K L U I, the second
+   takes the arrows with the numpad or the punctuation keys. */
+const KEYMAP_P1 = KEYMAP.map(([bit, codes]) => [bit, codes.filter(c => !c.startsWith('Arrow'))]);
+const KEYMAP_P2 = [
+  [BTN.L, ['ArrowLeft']], [BTN.R, ['ArrowRight']], [BTN.U, ['ArrowUp']], [BTN.D, ['ArrowDown']],
+  [BTN.LP, ['Numpad1', 'Comma']], [BTN.HP, ['Numpad2', 'Period']], [BTN.SP, ['Numpad3', 'Slash', 'IntlRo']],
+  [BTN.WP, ['Numpad5', 'Semicolon']], [BTN.BL, ['Numpad0', 'ShiftRight']],
+];
+
 /* ---------------- save ---------------- */
 
 function defaultMeta() {
@@ -280,7 +289,8 @@ function onStartSetup() {
     $('setup-msg').textContent = 'Escolha um soldado primeiro.';
     return;
   }
-  if (opp === 'robot') startRobotMatch();
+  G.versus = opp === 'local';
+  if (opp !== 'code') startRobotMatch();
   else {
     closeNet();
     $('lobby-status').textContent = 'Crie uma sala ou digite as 5 letras do seu amigo.';
@@ -435,6 +445,7 @@ function beginNetMatch(localIdx, mode, seed, heroes) {
     }
   }
   G.netMode = true;
+  G.versus = false;
   G.localIdx = localIdx;
   G.bot = null;
   G.ls = new Lockstep();
@@ -497,19 +508,28 @@ function netStep() {
 /* ---------------- input ---------------- */
 
 function sampleEdges() {
-  for (const [bit, codes] of KEYMAP) {
-    if (codes.some(c => INPUT.pressed[c])) G.press |= bit;
-  }
-  G.padBits = gamepadBits();
+  const maps = G.versus ? [KEYMAP_P1, KEYMAP_P2] : [KEYMAP];
+  G.press = G.press || 0;
+  G.press2 = G.press2 || 0;
+  maps.forEach((map, side) => {
+    let taps = 0;
+    for (const [bit, codes] of map) if (codes.some(c => INPUT.pressed[c])) taps |= bit;
+    if (side) G.press2 |= taps; else G.press |= taps;
+  });
+  // one gamepad each when two play; otherwise any gamepad drives the player
+  G.padBits = gamepadBits(G.versus ? 0 : undefined);
+  G.padBits2 = G.versus ? gamepadBits(1) : 0;
   G.press |= G.padBits;
+  G.press2 |= G.padBits2;
 }
 
 /* Held buttons plus taps since the last step (so quick taps are never lost). */
-function takeInput() {
-  let down = G.padBits || 0;
-  for (const [bit, codes] of KEYMAP) if (codes.some(c => INPUT.down[c])) down |= bit;
-  const bits = down | G.press;
-  G.press = 0;
+function takeInput(side = 0) {
+  const map = G.versus ? (side ? KEYMAP_P2 : KEYMAP_P1) : KEYMAP;
+  let down = (side ? G.padBits2 : G.padBits) || 0;
+  for (const [bit, codes] of map) if (codes.some(c => INPUT.down[c])) down |= bit;
+  const bits = down | (side ? G.press2 : G.press);
+  if (side) G.press2 = 0; else G.press = 0;
   return bits;
 }
 
@@ -602,6 +622,10 @@ function finishMatch() {
     closeNet();
     return;
   }
+  if (G.versus) {                              // a friendly: no coins, no record
+    showResult(winner < 0 ? 'EMPATE' : `JOGADOR ${winner + 1} VENCEU`, `Rounds: ${scores[0]} × ${scores[1]}`, 0, 'Partida entre amigos não gera moedas.');
+    return;
+  }
   G.meta.stats.matches++;
   if (winner === G.localIdx) { title = 'VITÓRIA'; G.meta.stats.wins++; }
   else if (winner < 0) title = 'EMPATE';
@@ -672,7 +696,7 @@ function pump(now) {
         G.waiting = false;
       } else {
         const b0 = takeInput();
-        const b1 = G.bot.decide(m.fighters[1], m.fighters[0]);
+        const b1 = G.versus ? takeInput(1) : G.bot.decide(m.fighters[1], m.fighters[0]);
         stepMatch(m, [b0, b1]);
       }
       G.acc -= STEP_MS;
@@ -720,12 +744,12 @@ function newMenuHeroes() {
 }
 
 /* What a fighter can do, for the pause screen (luck mode has no other card). */
-function heroSheet(h, mine) {
+function heroSheet(h, who) {
   const sp = SPECIALS.find(s => s.key === h.special), pa = PASSIVES.find(p => p.key === h.passive);
   const art = artOf(h), w = weaponOf(h), syn = synergyOf(h);
   const power = art.type === 'especial' ? art.desc : `${art.desc} Tecla U: ${powerName(h)}.`;
   return `<div style="--hue:${h.syn.hue}">
-    <b>${mine ? 'Você · ' : ''}${esc(h.name)}</b>
+    <b>${who ? who + ' · ' : ''}${esc(h.name)}</b>
     <p><i>L · ${esc(sp.name)}</i> ${esc(sp.desc)}</p>
     <p><i>U · ${esc(art.cls)}</i> ${esc(power)}</p>
     <p><i>${raceOf(h).icon} ${esc(raceOf(h).name)} · ${esc(syn.name)}</i> ${esc(syn.desc)}</p>
@@ -738,8 +762,10 @@ function heroSheet(h, mine) {
 function showHeroIntro(round) {
   const [me, foe] = [G.match.fighters[G.localIdx].hero, G.match.fighters[1 - G.localIdx].hero];
   $('intro-round').textContent = `ROUND ${round}`;
-  $('intro-hero').innerHTML = heroSheet(me, true);
-  $('intro-foe').textContent = `Contra ${foe.name} · ${className(foe)} · ${synergyOf(foe).name}`;
+  $('intro').classList.toggle('duo', !!G.versus);           // two players: show both
+  $('intro-hero').innerHTML = G.versus ? heroSheet(me, 'Jogador 1') + heroSheet(foe, 'Jogador 2') : heroSheet(me, 'Você');
+  $('intro-foe').textContent = G.versus ? 'J1: WASD e J K L U I · J2: setas e teclado numérico (ou , . ;)'
+    : `Contra ${foe.name} · ${className(foe)} · ${synergyOf(foe).name}`;
   $('intro').classList.remove('hidden');
   paintPortrait($('intro-art'), me);
 }
@@ -807,9 +833,10 @@ function bindUI() {
   });
 
   window.addEventListener('keydown', e => {
+    if (G.versus && G.view === 'fight' && ['Slash', 'IntlRo', 'ArrowLeft', 'ArrowRight'].includes(e.code)) e.preventDefault();
     if (e.code === 'Escape' && G.view === 'fight' && !G.netMode && G.match && !G.match.over) {
       G.paused = !G.paused;
-      if (G.paused) $('pause-info').innerHTML = G.match.fighters.map((f, i) => heroSheet(f.hero, i === G.localIdx)).join('');
+      if (G.paused) $('pause-info').innerHTML = G.match.fighters.map((f, i) => heroSheet(f.hero, G.versus ? `Jogador ${i + 1}` : i === G.localIdx ? 'Você' : '')).join('');
       $('pause').classList.toggle('hidden', !G.paused);
     }
   });

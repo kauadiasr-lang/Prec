@@ -50,17 +50,18 @@ function bindTouch() {
 const PAD_BUTTONS = [[0, 'LP'], [1, 'HP'], [2, 'SP'], [3, 'WP'], [4, 'BL'], [5, 'BL'], [6, 'BL'], [7, 'BL'],
   [12, 'U'], [13, 'D'], [14, 'L'], [15, 'R']];
 let padStart = false;
-function gamepadBits() {
+function gamepadBits(only) {
   if (!navigator.getGamepads) return 0;
   let bits = 0, start = false;
-  for (const g of navigator.getGamepads()) {
-    if (!g || !g.connected) continue;
+  const pads = Array.from(navigator.getGamepads()).filter(g => g && g.connected);
+  for (const g of only === undefined ? pads : pads.slice(only, only + 1)) {
     for (const [i, name] of PAD_BUTTONS) if (g.buttons[i] && g.buttons[i].pressed) bits |= BTN[name];
     const [x = 0, y = 0] = g.axes;
     if (x < -0.4) bits |= BTN.L; else if (x > 0.4) bits |= BTN.R;
     if (y < -0.6) bits |= BTN.U; else if (y > 0.5) bits |= BTN.D;
     if (g.buttons[9] && g.buttons[9].pressed) start = true;
   }
+  if (only === 1) return bits;                     // only the first gamepad pauses
   if (start && !padStart) window.dispatchEvent(new KeyboardEvent('keydown', { code: 'Escape' }));
   padStart = start;
   return bits;

@@ -174,3 +174,9 @@ body.touch .keys { display: none; }
 #room-input::placeholder { color: #4a4466; }
 #long-codes { margin-top: 20px; }
 #long-codes summary { cursor: pointer; color: var(--mute); text-align: center; font-size: 13px; margin-bottom: 12px; }
+
+/* two players on one computer */
+body.touch #opp-local { display: none; }
+#v-setup:has(input[value=local]:checked) #level-box { display: none; }
+#intro.duo #intro-art { display: none; }
+#intro.duo #intro-hero { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }

@@ -35,7 +35,7 @@ const SPECIALS = [
   { key: 'orb',    name: 'Orbe',          desc: 'Dispara um projétil à frente', cd: 150 },
   { key: 'dash',   name: 'Investida',     desc: 'Avança e golpeia', cd: 120 },
   { key: 'shield', name: 'Escudo',        desc: `Corta ${pct(PERK.shieldCut)} do dano recebido por ${(PERK.shieldTime / 60).toFixed(1).replace('.', ',')} s`, cd: 240 },
-  { key: 'drain',  name: 'Dreno',         desc: 'Golpe forte que cura tudo o que causar de dano', cd: 170 },
+  { key: 'drain',  name: 'Dreno',         desc: 'Um golpe que devolve em vida todo o dano que causar', cd: 170 },
   { key: 'quake',  name: 'Abalo',         desc: 'Onda no chão; pular evita', cd: 200 },
   { key: 'blink',  name: 'Salto Sombrio', desc: 'Teletransporta atrás do rival e golpeia', cd: 180 },
 ];

@@ -369,7 +369,7 @@ function drawBar(ctx, f, i, you, wins) {
     ctx.font = font; ctx.lineWidth = 4; ctx.strokeStyle = '#000';
     ctx.strokeText(text, px, py); ctx.fillStyle = color; ctx.fillText(text, px, py);
   };
-  label(f.hero.name.toUpperCase() + (you ? '  (VOCÊ)' : ''), tx, 18, '900 15px Impact, sans-serif', '#fff');
+  label(f.hero.name.toUpperCase() + (you === true ? '  (VOCÊ)' : you ? `  (${you})` : ''), tx, 18, '900 15px Impact, sans-serif', '#fff');
   label(`✦ ${info ? info.name : ''}`, tx, 80, '700 13px sans-serif', ready >= 1 ? L.glow : '#9aa2c9');
   const state = (f.burn > 0 ? '  🔥 queimando' : '') + (f.slow > 0 ? '  ❄ lento' : '') + (f.root > 0 ? '  🌿 preso' : '') + (f.poison > 0 ? `  ☠ veneno ×${f.poison}` : '');
   label(`⚔ ${className(f.hero)}${state}`, tx, 97, '700 13px sans-serif', f.wcd === 0 ? '#ffd766' : '#9aa2c9');
@@ -383,10 +383,10 @@ function drawBar(ctx, f, i, you, wins) {
   }
 }
 
-function drawHUD(ctx, m, localIdx, t) {
+function drawHUD(ctx, m, localIdx, t, versus) {
   const [a, b] = m.fighters;
-  drawBar(ctx, a, 0, localIdx === 0, m.scores[0]);
-  drawBar(ctx, b, 1, localIdx === 1, m.scores[1]);
+  drawBar(ctx, a, 0, versus ? 'J1' : localIdx === 0, m.scores[0]);
+  drawBar(ctx, b, 1, versus ? 'J2' : localIdx === 1, m.scores[1]);
 
   ctx.beginPath();
   ctx.moveTo(480, 10); ctx.lineTo(516, 28); ctx.lineTo(516, 58); ctx.lineTo(480, 76); ctx.lineTo(444, 58); ctx.lineTo(444, 28);
@@ -433,7 +433,7 @@ function drawFight(ctx, view, t) {
   view.fx.draw(ctx);
   drawImpacts(ctx, view.impacts);
   ctx.restore();
-  drawHUD(ctx, m, view.localIdx, t);
+  drawHUD(ctx, m, view.localIdx, t, view.versus);
 }
 
 /* Animated face-off shown on the main menu. */
