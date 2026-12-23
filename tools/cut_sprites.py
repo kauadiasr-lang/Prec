@@ -119,6 +119,22 @@ def cloth_layer(name, rgba):
     return np.dstack([grey, grey, grey, weight * rgba[..., 3]]).astype(np.uint8)
 
 
+def skin_layer(rgba):
+    """Grey copy of bare skin, so the game can give each race its own tone."""
+    hsv = np.asarray(Image.fromarray(rgba[..., :3]).convert('HSV')).astype(np.float32)
+    hue, sat, val = hsv[..., 0] * 360 / 255, hsv[..., 1] / 255, hsv[..., 2] / 255
+    weight = (np.clip((hue - 6) / 6, 0, 1) * np.clip((35 - hue) / 5, 0, 1)
+              * np.clip((sat - 0.28) / 0.1, 0, 1) * np.clip((0.93 - sat) / 0.08, 0, 1)
+              * np.clip((val - 0.2) / 0.12, 0, 1))
+    # the painted shadows are redder and darker: grow from the lit skin into them
+    shadow = ((hue < 35) | (hue > 340)) & (sat > 0.3) & (val > 0.13) & (val < 0.75) & (rgba[..., 3] > 40)
+    core = weight > 0.5
+    grown = ndimage.binary_dilation(core, iterations=9, mask=core | shadow)
+    weight = np.maximum(weight, (grown & shadow).astype(np.float32))
+    grey = np.clip(val * 250 + 20, 0, 255)
+    return np.dstack([grey, grey, grey, weight * rgba[..., 3]]).astype(np.uint8)
+
+
 def main():
     table = {}
     for name in FIGHTERS:
@@ -136,12 +152,14 @@ def main():
         atlas = np.zeros((height, width, 4), np.uint8)
         accent = np.zeros_like(atlas)
         cloth = np.zeros_like(atlas)
+        skin = np.zeros_like(atlas)
         entry, x = {}, 0
         for pose, f in zip(poses, frames):
             h, w = f.shape[:2]
             atlas[:h, x:x + w] = f
             accent[:h, x:x + w] = accent_layer(f)
             cloth[:h, x:x + w] = cloth_layer(name, f)
+            skin[:h, x:x + w] = skin_layer(f)
             columns = np.nonzero(f[..., 3] > 60)[1]
             solid = f[..., 3] > 60
             right = np.nonzero(solid.any(axis=0))[0].max()
@@ -154,6 +172,7 @@ def main():
         Image.fromarray(atlas).save(ROOT / 'assets' / 'fighters' / f'{name}.webp', quality=90, method=6)
         Image.fromarray(accent).save(ROOT / 'assets' / 'fighters' / f'{name}_accent.webp', quality=85, method=6)
         Image.fromarray(cloth).save(ROOT / 'assets' / 'fighters' / f'{name}_cloth.webp', quality=85, method=6)
+        Image.fromarray(skin).save(ROOT / 'assets' / 'fighters' / f'{name}_skin.webp', quality=85, method=6)
         table[name] = {'height': entry['guard'][3], 'head': head, 'frames': entry}
         print(name, width, 'x', height, 'guard', entry['guard'][3])
     (ROOT / 'js' / 'atlas.js').write_text(

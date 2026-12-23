@@ -7,12 +7,10 @@
    using canvas compositing, so it also works from file://.
    ============================================================ */
 
-const STYLES = ['ninja', 'monge', 'brigao', 'samurai', 'cavaleiro', 'mistico'];
-const STYLE_PT = { ninja: 'Ninja', monge: 'Monge', brigao: 'Brigão', samurai: 'Samurai', cavaleiro: 'Cavaleiro', mistico: 'Místico' };
 const SPRITE_H = 168;       // standing height on the stage, in world pixels
 
 const SHEETS = {};
-const SPRITES_READY = Promise.all(STYLES.flatMap(style => ['base', 'accent', 'cloth'].map(layer => new Promise(done => {
+const SPRITES_READY = Promise.all(STYLES.flatMap(style => ['base', 'accent', 'cloth', 'skin'].map(layer => new Promise(done => {
   const img = new Image();
   (SHEETS[style] = SHEETS[style] || {})[layer] = img;
   img.onload = done;
@@ -20,9 +18,15 @@ const SPRITES_READY = Promise.all(STYLES.flatMap(style => ['base', 'accent', 'cl
   img.src = `assets/fighters/${style}${layer === 'base' ? '' : '_' + layer}.webp`;
 }))));
 
+/* Skin tone of each race (humans keep the painted one). */
+const RACE_SKIN = {
+  elfo: 'hsl(34,75%,80%)', anao: 'hsl(16,66%,66%)', ork: 'hsl(96,46%,52%)', sombras: 'hsl(265,34%,48%)',
+  zumbi: 'hsl(84,24%,62%)', dragao: 'hsl(166,42%,48%)', ciborgue: 'hsl(214,18%,70%)', demonio: 'hsl(354,70%,55%)',
+};
+
 const lookCache = new Map();
 function looksOf(hero) {
-  const key = hero.name + '|' + hero.syn.hue;
+  const key = [hero.name, hero.syn.hue, hero.race, hero.style, hero.rarity].join('|');
   let l = lookCache.get(key);
   if (l) return l;
   let h = 2166136261;
@@ -31,9 +35,10 @@ function looksOf(hero) {
   const el = elementOf(hero);
   const st = hero.stats;
   l = {
-    style: new Rng(h >>> 0).pick(STYLES),
+    style: styleOf(hero),
     hue,
     element: el,
+    race: raceOf(hero).key,
     rarity: hero.rarity,
     // characteristics change the body: heavy fighters are broader, fast ones leave afterimages
     wide: clamp(0.92 + (st.weight - 0.8) * 0.36, 0.92, 1.1),
@@ -68,17 +73,19 @@ function tintLayer(mask, color) {
 /* The style's sheet with cloth and accents dyed for this hero. */
 const tinted = new Map();
 function sheetFor(look) {
-  const key = look.style + '|' + look.accent + '|' + look.dye;
+  const key = look.style + '|' + look.accent + '|' + look.dye + '|' + look.race;
   let c = tinted.get(key);
   if (c) return c;
-  const { base, accent, cloth } = SHEETS[look.style];
-  if ([base, accent, cloth].some(i => !i.complete || !i.naturalWidth)) return null;
+  const { base, accent, cloth, skin } = SHEETS[look.style];
+  const tone = RACE_SKIN[look.race];
+  if ([base, accent, cloth, skin].some(i => !i.complete || !i.naturalWidth)) return null;
   c = document.createElement('canvas');
   c.width = base.naturalWidth; c.height = base.naturalHeight;
   const ctx = c.getContext('2d');
   ctx.drawImage(base, 0, 0);
   if (look.dye) ctx.drawImage(tintLayer(cloth, look.dye), 0, 0);
   ctx.drawImage(tintLayer(accent, look.accent), 0, 0);
+  if (tone) ctx.drawImage(tintLayer(skin, tone), 0, 0);
   if (tinted.size > 24) tinted.delete(tinted.keys().next().value);   // bounded: luck mode makes new heroes
   tinted.set(key, c);
   return c;
@@ -90,7 +97,7 @@ function sheetFor(look) {
 const HALO_PAD = 34;
 const halos = new Map();
 function haloFor(look, pose) {
-  const key = look.style + '|' + pose + '|' + look.hue;
+  const key = look.style + '|' + pose + '|' + look.hue + '|' + look.race;
   let h = halos.get(key);
   if (h) return h;
   const sheet = sheetFor(look);
@@ -119,7 +126,7 @@ function drawSilhouette(ctx, hero, pose, height = SPRITE_H) {
   const look = looksOf(hero);
   const sheet = sheetFor(look);
   if (!sheet) return;
-  const key = look.style + '|' + pose + '|' + look.hue;
+  const key = look.style + '|' + pose + '|' + look.hue + '|' + look.race;
   const info = ATLAS[look.style];
   const [x, y, w, h, ax] = info.frames[pose];
   let c = flats.get(key);

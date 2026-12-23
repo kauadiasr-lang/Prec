@@ -302,6 +302,26 @@ const DRAW = {
     halo(ctx, 'raio', 0, 34, 46, 0.85);
     bolt(ctx, -26, 42, 0, -46, t, 5); bolt(ctx, 0, -46, 26, 42, t + 0.4, 5); bolt(ctx, 0, -20, 4, 44, t + 0.2, 3);
   },
+  rajada(ctx, p, t) {
+    ctx.strokeStyle = PAL.natureza[0]; ctx.lineCap = 'round';
+    halo(ctx, 'natureza', 0, 0, 30, 0.45);
+    for (let i = 0; i < 3; i++) { ctx.lineWidth = 3.5 - i; ctx.beginPath(); ctx.arc(-16 - i * 13, 0, 22 - i * 4, -1.1, 1.1); ctx.stroke(); }
+    leaf(ctx, -30, Math.sin(t * 20) * 12, 6, t * 9);
+  },
+  mao(ctx, p) {                                          // floor is at +16
+    const grow = Math.min(1, (46 - p.life) / 8) * Math.min(1, p.life / 8);
+    halo(ctx, 'sombra', 0, 16, 40, 0.8);
+    ctx.translate(0, 18); ctx.scale(1, grow);
+    part(ctx, [[-11, 0], [-9, -34], [-18, -48], [-14, -54], [-7, -44], [-9, -68], [-3, -70], [0, -48], [2, -74], [8, -73], [7, -47], [13, -66], [18, -63], [12, -38], [11, 0]], '#8aa76a', [[[[0, 0], [4, -46], [16, -62], [12, 0]], '#5e7a46']]);
+    for (const [x, y] of [[-6, -20], [4, -28]]) { ctx.strokeStyle = INK; ctx.lineWidth = 1.4; ctx.beginPath(); ctx.moveTo(x - 3, y); ctx.lineTo(x + 3, y + 3); ctx.stroke(); }
+  },
+  sopro(ctx, p, t) {
+    halo(ctx, p.el, 0, 0, 46, 0.8);
+    for (let i = 0; i < 9; i++) {
+      const k = i / 9, a = Math.sin(t * 17 + i * 2.3);
+      matter(ctx, p.el, -k * 66 + a * 4, a * (8 + k * 18), 11 * (1 - k * 0.55), 0, t, i);
+    }
+  },
   flecha(ctx, p, t) { trail(ctx, p.el, 76, 6, t); arrowShape(ctx, p.el); },
 };
 
@@ -358,7 +378,7 @@ function drawArtProj(ctx, p, t, m) {
 
 /* ---------------- one-off effects ---------------- */
 
-const FX_LIFE = { bolt: 16, shatter: 22, ice: 20, heal: 24, splash: 16, gravity: 30, vine: 16, slash: 18, rocks: 30, void: 26, stars: 20, blast: 24 };
+const FX_LIFE = { bite: 18, bolt: 16, shatter: 22, ice: 20, heal: 24, splash: 16, gravity: 30, vine: 16, slash: 18, rocks: 30, void: 26, stars: 20, blast: 24 };
 
 function drawArtFx(ctx, s, t) {
   const k = s.t / FX_LIFE[s.kind];
@@ -387,6 +407,12 @@ function drawArtFx(ctx, s, t) {
     for (let i = 0; i < 10; i++) {
       const x = s.x + (noise(i) - 0.5) * 100, y = GROUND - Math.sin(Math.min(1, k * 1.6) * Math.PI) * (30 + noise(i + 1) * 70);
       crystal(ctx, 'natureza', x, y, 14, 7, noise(i) * 6);
+    }
+  } else if (s.kind === 'bite') {                        // jaws snapping shut
+    const gap = 26 * (1 - Math.min(1, k * 2.4));
+    for (const side of [-1, 1]) for (let i = -2; i <= 2; i++) {
+      const x = s.x + i * 10, y = s.y + side * (gap + 9 + Math.abs(i) * -2);
+      part(ctx, [[x - 4.5, y + side * 8], [x, y - side * 9], [x + 4.5, y + side * 8]], '#f2ead2');
     }
   } else if (s.kind === 'void') {
     for (let i = 0; i < 9; i++) puff(ctx, s.x + (noise(i) - 0.5) * 70, s.y + (noise(i + 4) - 0.5) * 120 - k * 24, 20 + k * 22, (1 - k) * 0.9);

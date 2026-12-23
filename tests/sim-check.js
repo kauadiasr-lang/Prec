@@ -9,7 +9,7 @@ const path = require('path');
 const vm = require('vm');
 
 const ctx = vm.createContext({ console, Math, JSON, Set, Map, Number, String, Object, Array });
-for (const f of ['core.js', 'heroes.js', 'weapons.js', 'elements.js', 'arts.js', 'fight.js', 'bot.js']) {
+for (const f of ['core.js', 'heroes.js', 'races.js', 'weapons.js', 'elements.js', 'arts.js', 'fight.js', 'bot.js']) {
   vm.runInContext(fs.readFileSync(path.join(__dirname, '..', 'js', f), 'utf8'), ctx, { filename: f });
 }
 const run = code => vm.runInContext(code, ctx);
@@ -78,6 +78,21 @@ check('hero survives JSON round trip through sanitizeHero', roundTrip);
 /* 5. Invalid hero data is rejected. */
 const rejects = run(`sanitizeHero({ name: 'x', stats: { hp: 1e9 } }) === null`);
 check('sanitizeHero rejects out-of-range data', rejects);
+
+check('a standing guard stops thrown things', run(`
+  (function () {
+    const mk = () => Object.assign(makeHero(new Rng(5), { names: new Set(), hues: [] }), { race: 'humano', style: 'ninja', weapon: 'lanca', passive: 'swift' });
+    const a = mk(), b = mk();
+    a.syn.hue = 40; b.syn.hue = 40;          // both Raio: the thrown spear
+    const m = createMatch({ mode: 'fixed', seed: 1, heroes: [a, b] });
+    for (let i = 0; i < 111; i++) stepMatch(m, [0, 0]);
+    m.fighters[0].x = 300; m.fighters[1].x = 600;
+    stepMatch(m, [0, BTN.WP]);
+    for (let i = 0; i < 80; i++) stepMatch(m, [BTN.BL, 0]);
+    const f = m.fighters[0];
+    return f.hp < f.maxHp && f.maxHp - f.hp < f.maxHp * 0.05;   // chip damage only
+  })()
+`));
 
 console.log(failures === 0 ? '\nAll checks passed.' : `\n${failures} check(s) failed.`);
 process.exit(failures === 0 ? 0 : 1);

@@ -95,3 +95,4 @@ button.big:hover:not(:disabled) { background: linear-gradient(180deg, #e0303c, #
 .weapon { font-size: .85em; line-height: 1.35; }
 .klass { font-size: .85em; line-height: 1.35; border-left: 3px solid hsl(var(--hue), 80%, 60%); padding-left: 8px; margin: 4px 0; }
 .klass i { opacity: .7; }
+.race { font-size: .85em; line-height: 1.35; margin: 4px 0; }

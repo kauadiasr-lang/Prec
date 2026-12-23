@@ -22,7 +22,7 @@ function tickDamage(m, ai, di, n) {
   const d = m.fighters[di];
   if (m.phase !== 'fight' || d.hp <= 0) return;
   d.hp -= n;
-  if (d.hp <= 0) { d.hp = 0; endRound(m, ai, 'ko'); }
+  if (d.hp <= 0 && !revive(m, di)) { d.hp = 0; endRound(m, ai, 'ko'); }
 }
 
 /* Cast animation only. */
@@ -308,6 +308,13 @@ const ENTITY_AI = {
       }
     }
   },
+  hand(m, p) {
+    const d = m.fighters[1 - p.owner];
+    if (p.done || !d.onGround || Math.abs(d.x - p.x) > 44) { p.done = true; return; }
+    p.done = true;
+    d.root = 60; p.x = d.x;
+    tickDamage(m, p.owner, 1 - p.owner, 3);
+  },
   phantom(m, p) {
     const d = m.fighters[1 - p.owner];
     p.x += clamp(d.x - p.x, -3.2, 3.2);
@@ -315,6 +322,7 @@ const ENTITY_AI = {
     p.age++;
     if (p.age % 42 === 0 && Math.abs(d.x - p.x) < 62 && Math.abs(d.y - 84 - p.y) < 70) {
       p.swing = m.frame;
+      if (d.crouch && synergyOf(d.hero).burrow) return;   // Toupeira slips under it
       applyHit(m, p.owner, 1 - p.owner, p.move, p.dmg);
     }
   },

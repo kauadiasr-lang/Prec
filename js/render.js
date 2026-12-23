@@ -144,6 +144,7 @@ function drawFighter(ctx, f, t, victory) {
   koClock.set(f, ko);
   const L = looksOf(f.hero);
   const m = poseFor(f, t, victory);
+  if (f.down > 0 && !ko) { m.pose = 'ko'; m.rot = 0; m.dx = -10; m.dy = 0; }   // knocked down
   if (ko) {                               // knocked back, then flat on the floor
     const falling = ko < 16;
     m.pose = falling ? 'hurt' : 'ko';
@@ -190,6 +191,12 @@ function drawFighter(ctx, f, t, victory) {
   if ((f.state === 'cast' || f.state === 'attack') && f.atk && f.atk.weapon === 'martelo') {
     if (f.st < (f.state === 'attack' ? f.atk.startup : 15)) m.pose = 'win';
     else { m.pose = 'crouch'; turn = 55; }
+  }
+  if (synergyOf(f.hero).clone && f.state === 'attack' && !ko) {   // the night clone, a step behind
+    ctx.save();
+    ctx.globalAlpha = 0.45; ctx.translate(-44, 0);
+    drawSilhouette(ctx, f.hero, m.pose);
+    ctx.restore();
   }
   const tip = drawSprite(ctx, f.hero, m.pose);
   drawWeapon(ctx, f.hero, m.pose, SPRITE_H, turn);
@@ -366,6 +373,7 @@ function drawBar(ctx, f, i, you, wins) {
   label(`✦ ${info ? info.name : ''}`, tx, 80, '700 13px sans-serif', ready >= 1 ? L.glow : '#9aa2c9');
   const state = (f.burn > 0 ? '  🔥 queimando' : '') + (f.slow > 0 ? '  ❄ lento' : '') + (f.root > 0 ? '  🌿 preso' : '') + (f.poison > 0 ? `  ☠ veneno ×${f.poison}` : '');
   label(`⚔ ${className(f.hero)}${state}`, tx, 97, '700 13px sans-serif', f.wcd === 0 ? '#ffd766' : '#9aa2c9');
+  label(`${raceOf(f.hero).icon} ${synergyOf(f.hero).name}`, tx, 114, '700 13px sans-serif', '#d8d2f0');
 
   for (let k = 0; k < ROUNDS_TO_WIN; k++) {
     const cx = left ? 402 - k * 24 : STAGE_W - 402 + k * 24;

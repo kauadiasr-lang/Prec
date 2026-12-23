@@ -112,7 +112,8 @@ function makeHero(rng, taken) {
   // cut points give about 25% / 25% / 25% / 19% / 6%
   const rarity = [0.42, 0.5, 0.58, 0.69].filter(c => score >= c).length;
   const weapon = rng.pick(WEAPONS).key;
-  return { name, rarity, stats, special, passive, weapon, syn };
+  const race = rng.pick(RACES).key;
+  return { name, rarity, stats, special, passive, weapon, race, style: styleFor(name, hue), syn };
 }
 
 /* Accepts only well-formed heroes (used for saves and for data received
@@ -139,8 +140,11 @@ function sanitizeHero(h) {
   // saves from before weapons existed get one fixed by the hero's name
   const weapon = WEAPONS.some(w => w.key === h.weapon) ? h.weapon
     : WEAPONS[[...h.name].reduce((n, c) => n + c.charCodeAt(0), 0) % WEAPONS.length].key;
+  const race = RACES.some(r => r.key === h.race) ? h.race
+    : RACES[[...h.name].reduce((n, c) => n + c.charCodeAt(0) * 7, 0) % RACES.length].key;
+  const style = STYLES.includes(h.style) ? h.style : styleFor(h.name, hue);
   return {
-    name: h.name, rarity, stats, special: h.special, passive: h.passive, weapon,
+    name: h.name, rarity, stats, special: h.special, passive: h.passive, weapon, race, style,
     syn: { hue, wave: sy.wave, scale: sy.scale, root, shape: sy.shape },
   };
 }

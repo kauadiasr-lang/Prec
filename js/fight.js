@@ -52,6 +52,9 @@ function newFighter(hero, x, facing) {
     cd: 0, wcd: 0, shield: 0, burn: 0, slow: 0, combo: 0, comboT: 0, prevBits: 0,
     root: 0, stone: 0, frozen: 0, zap: 0, poison: 0, poisonT: 0, guardT: 0, armorCd: 0,
     charge: 0, still: 0, hidden: 0, pullT: 0, pullX: 0,
+    stack: 0, landed: 0, temper: 0, calm: 0, airJump: 0, gate: 0, down: 0, echoT: 0, echoDmg: 0,
+    tapT: 0, tapDir: 0, thrust: 0, thrustT: 0, idle: 0, soak: 0, scales: 0, cdScale: 1, halfL: false,
+    overload: false, gliding: false,
   };
 }
 
@@ -72,7 +75,11 @@ function physics(f) {
 function startMove(f, mv) {
   f.state = 'attack';
   const art = artOf(f.hero);
-  f.atk = scaleMove(mv, f.hero.stats.aspd * weaponOf(f.hero).aspd * (art.haste ? art.haste(f) : 1));
+  const syn = synergyOf(f.hero);
+  const quick = syn.haste && f.match ? syn.haste(f.match, f.side) : 1;
+  f.atk = scaleMove(mv, f.hero.stats.aspd * weaponOf(f.hero).aspd * (art.haste ? art.haste(f) : 1) * quick);
+  if (syn.longArm && mv.name === 'Soco') f.atk.reach *= syn.longArm;
+  if (syn.sweeping === mv.name) f.atk.around = true;
   f.st = 0;
   f.atkHit = false;
 }
@@ -87,11 +94,13 @@ function castState(f, rec) {
 function spawnProj(m, owner, x, y, vx, r, life, move, dmg, hue, kind, extra) {
   const hero = m.fighters[owner].hero;
   const bow = hero.weapon === 'arco' ? 1.2 : 1;
-  m.projs.push(Object.assign({ owner, x, y, vx, vy: 0, delay: 0, group: 0, r, life, dmg: dmg * bow, move, hue, kind, dead: false }, extra));
+  const f = m.fighters[owner];
+  const big = synergyOf(hero).awaken && f.hp < f.maxHp * 0.3 ? 1.6 : 1;
+  m.projs.push(Object.assign({ owner, x, y, vx, vy: 0, delay: 0, group: 0, r: r * big, life, dmg: dmg * bow * (big > 1 ? 1.25 : 1), move, hue, kind, dead: false, big }, extra));
 }
 
 /* Shared hit resolution for melee and projectiles. */
-function applyHit(m, ai, di, move, raw) {
+function applyHit(m, ai, di, move, raw, src = 'proj') {
   if (m.phase !== 'fight') return;
   const a = m.fighters[ai], d = m.fighters[di];
   const art = artOf(a.hero), guard = artOf(d.hero);
@@ -102,43 +111,66 @@ function applyHit(m, ai, di, move, raw) {
   }
   if (beats(elementOf(a.hero).key, elementOf(d.hero).key)) raw *= 1.15;
   if (art.boost) raw *= art.boost(a, d, move);
+  const mine = synergyOf(a.hero), theirs = synergyOf(d.hero);
+  if (mine.boost) raw *= mine.boost(m, a, d, move, ai, src);
   const fx = move.fx;   // set on weapon powers
-  const blocked = d.blocking && !move.unblockable && (move.zone === 'high' || d.crouch);
+  const blocked = d.blocking && !move.unblockable && !(mine.breaker && mine.breaker === move.name) && (move.zone === 'high' || d.crouch);
   if (blocked) {
-    const chip = Math.max(1, Math.round(raw * 0.12));
+    const chip = theirs.deflect && src === 'proj' ? 0 : Math.max(1, Math.round(raw * 0.12 * (mine.chip || 1)));
     d.hp -= chip;
     if (d.stone === 0) { d.state = 'stun'; d.lock = move.bstun; d.atk = null; d.vx = a.facing * 2; }
     m.events.push({ type: 'block', x: d.x, y: d.y - FIGHTER_H * 0.6, syn: a.hero.syn });
     if (d.hp <= 0) { d.hp = 0; endRound(m, ai, 'ko'); }
-    else if (guard.onGuard) guard.onGuard(m, di, ai);
+    else {
+      if (guard.onGuard) guard.onGuard(m, di, ai);
+      if (theirs.onBlock) theirs.onBlock(m, di, ai, move, raw, src);
+    }
     return;
   }
   const shield = d.shield > 0 && fx !== 'sombra' ? 0.45 : 1;
-  const dmg = Math.max(1, Math.round(raw * shield * weaponOf(d.hero).guard * (fx === 'sombra' ? 1.25 : 1)));
+  const soften = theirs.defend ? theirs.defend(m, d, a, move, di, src) : 1;
+  if (soften === 0) return;                  // the blow passes through
+  const dmg = Math.max(1, Math.round(raw * shield * soften * weaponOf(d.hero).guard * (fx === 'sombra' ? 1.25 : 1)));
   d.hp -= dmg;
-  if (d.stone === 0) {
-    d.state = 'stun'; d.lock = move.hstun; d.atk = null;
-    d.vx = a.facing * move.kb / d.hero.stats.weight;
+  if (d.stone === 0 && !(theirs.unflinching && LIGHT.includes(move.name))) {
+    const planted = theirs.anchored && d.onGround && Math.abs(d.vx) < 0.5;
+    d.state = 'stun'; d.lock = move.hstun; d.atk = null; d.down = 0;
+    d.vx = planted ? 0 : a.facing * move.kb / d.hero.stats.weight;
     if (move.freeze) d.frozen = move.freeze;
   }
   a.hidden = 0; d.hidden = 0; d.still = 0;
   a.combo++;
   a.comboT = 50;
-  if (fx === 'fogo') d.burn = 120;
-  else if (fx === 'gelo') d.slow = 150;
-  else if (fx === 'natureza') a.hp = Math.min(a.maxHp, a.hp + dmg * 0.5);
-  else if (fx === 'raio') { d.lock += 14; d.zap = 26; }
-  else if (fx === 'agua') d.vx *= 2.4;
-  else if (fx === 'arcano') { d.cd += 90; d.wcd += 90; }
+  const k = mine.fxScale || 1;               // Sangue Antigo stretches element effects
+  if (fx === 'fogo') d.burn = 120 * k;
+  else if (fx === 'gelo') d.slow = 150 * k;
+  else if (fx === 'natureza') a.hp = Math.min(a.maxHp, a.hp + dmg * 0.5 * k);
+  else if (fx === 'raio') { d.lock += 14 * k; d.zap = 26 * k; }
+  else if (fx === 'agua') d.vx *= 2.4 * k;
+  else if (fx === 'arcano') { d.cd += 90 * k; d.wcd += 90 * k; }
   if (move.drain) a.hp = Math.min(a.maxHp, a.hp + dmg * 0.5);
   m.events.push({ type: 'hit', x: d.x, y: d.y - FIGHTER_H * 0.6, dmg, big: move.dmg >= 10, syn: a.hero.syn, combo: a.combo });
   if (art.onHit && d.hp > 0) art.onHit(m, ai, di, move, dmg);
+  if (m.phase !== 'fight') return;
+  a.landed++;                                // counts this one
+  if (mine.onHit && d.hp > 0) mine.onHit(m, ai, di, move, dmg, src);
+  if (theirs.onHurt && d.hp > 0) theirs.onHurt(m, di, ai, move, dmg, src);
   if (m.phase !== 'fight') return;
   if (d.hero.passive === 'thorns' && d.hp > 0) {
     a.hp -= Math.max(1, Math.round(dmg * 0.1));
     if (a.hp <= 0) { a.hp = 0; endRound(m, di, 'ko'); return; }
   }
-  if (d.hp <= 0) { d.hp = 0; endRound(m, ai, 'ko'); }
+  if (d.hp <= 0 && !revive(m, di)) { d.hp = 0; endRound(m, ai, 'ko'); }
+}
+
+function revive(m, i) {
+  const f = m.fighters[i], syn = synergyOf(f.hero);
+  if (!syn.revive || m.used[i]) return false;
+  m.used[i] = true;
+  f.hp = syn.revive(f);
+  f.state = 'stun'; f.lock = 45; f.down = 45; f.burn = 0; f.poison = 0;
+  fxEvent(m, 'blast', 'sombra', f.x, f.y - 40);
+  return true;
 }
 
 function checkMeleeHit(m, i, mv) {
@@ -151,7 +183,7 @@ function checkMeleeHit(m, i, mv) {
   if (mv.zone === 'low' && !d.onGround) return; // low attacks miss airborne foes
   a.atkHit = true;
   const open = !d.blocking;
-  applyHit(m, i, 1 - i, mv, mv.dmg * a.hero.stats.dmg * w.dmg * berserk(a));
+  applyHit(m, i, 1 - i, mv, mv.dmg * a.hero.stats.dmg * w.dmg * berserk(a), 'melee');
   if (mv.pull && open && d.stone === 0 && m.phase === 'fight') {
     d.pullT = 16; d.pullX = clamp(a.x + a.facing * 62, FIGHTER_W / 2, STAGE_W - FIGHTER_W / 2); d.vx = 0;
     fxEvent(m, 'vine', 'natureza', a.x + a.facing * 30, a.y - 70, d.x);
@@ -161,7 +193,9 @@ function checkMeleeHit(m, i, mv) {
 function startSpecial(m, i) {
   const f = m.fighters[i], o = m.fighters[1 - i], key = f.hero.special;
   const info = SPECIALS.find(s => s.key === key);
-  f.cd = info.cd;
+  const syn = synergyOf(f.hero);
+  f.cd = Math.round(info.cd * f.cdScale * (f.halfL ? 0.5 : 1));
+  f.halfL = false;
   m.events.push({ type: 'cast', key, x: f.x, y: f.y - FIGHTER_H * 0.5, syn: f.hero.syn });
   const power = f.hero.stats.dmg * weaponOf(f.hero).dmg * berserk(f);
   const hue = f.hero.syn.hue;
@@ -186,7 +220,13 @@ function startSpecial(m, i) {
 function startWeapon(m, i) {
   const f = m.fighters[i];
   const w = weaponOf(f.hero), art = artOf(f.hero);
-  f.wcd = art.cd || w.cd;
+  const syn = synergyOf(f.hero);
+  f.wcd = Math.round((art.cd || w.cd) * f.cdScale);
+  if (syn.halfL) { f.halfL = true; f.cd = Math.floor(f.cd / 2); }
+  if (syn.overload) {                        // one quick second cast, then a long wait
+    f.overload = !f.overload;
+    f.wcd = f.overload ? 45 : f.wcd * 2;
+  }
   m.events.push({ type: 'cast', key: 'weapon', x: f.x, y: f.y - FIGHTER_H * 0.5, syn: f.hero.syn });
   if (art.cast) art.cast(m, i, castCtx(m, i));
   else basicPower(m, i);
@@ -236,6 +276,13 @@ function updateFighter(m, i, bits) {
   if (f.hero.passive === 'regen' && f.hp > 0 && f.hp < f.maxHp) f.hp = Math.min(f.maxHp, f.hp + f.maxHp * 0.0005);
 
   if (f.state === 'ko') { f.vx *= 0.9; physics(f); return; }
+  for (const k of ['gate', 'down']) if (f[k] > 0) f[k]--;
+  const syn = synergyOf(f.hero);
+  if (syn.tick) syn.tick(m, i, bits, pressed);
+  if (f.echoT > 0 && --f.echoT === 0 && Math.abs(f.x - o.x) < 190) {
+    fxEvent(m, 'void', 'sombra', o.x, o.y - 70);
+    tickDamage(m, i, 1 - i, f.echoDmg);
+  }
   for (const k of ['root', 'stone', 'frozen', 'zap', 'armorCd']) if (f[k] > 0) f[k]--;
   if (f.poisonT > 0) {
     f.poisonT--;
@@ -245,6 +292,7 @@ function updateFighter(m, i, bits) {
   if (f.hidden > 0) f.hidden--;
   if (f.pullT > 0) { f.x += (f.pullX - f.x) / f.pullT; f.pullT--; f.vx = 0; }
 
+  if (f.thrustT > 0 && f.state !== 'stun') { f.thrustT--; f.x += f.thrust; }
   if (f.state === 'stun') {
     f.lock--;
     f.vx *= 0.85;
@@ -264,6 +312,10 @@ function updateFighter(m, i, bits) {
     if (f.st === mv.startup + 1) {
       const art = artOf(f.hero);
       if (art.onSwing && mv.dmg >= 10 && !mv.slash) art.onSwing(m, i);
+      if (syn.onSwing && f.state === 'attack') syn.onSwing(m, i, mv);
+      if (syn.gust && mv.name === 'Golpe forte') {
+        spawnProj(m, i, f.x + f.facing * 44, f.y - 70, f.facing * 10, 16, 18, { zone: 'high', hstun: 12, kb: 5, bstun: 8, dmg: 5 }, 5 * f.hero.stats.dmg, f.hero.syn.hue, 'rajada', { el: 'natureza' });
+      }
     }
     if (inWindow && f.state === 'attack' && artOf(f.hero).reflect) reflect(m, i, mv);
     if (f.state === 'attack' && !f.atkHit && inWindow) checkMeleeHit(m, i, mv);
@@ -290,7 +342,8 @@ function updateFighter(m, i, bits) {
   }
   const dir = (left ? -1 : 0) + (right ? 1 : 0);
   const speed = st.spd * (f.hero.passive === 'swift' ? 1.15 : 1) * (f.slow > 0 ? 0.55 : 1);
-  if (f.onGround) f.vx = (f.blocking || f.crouch || f.root > 0) ? 0 : dir * speed;
+  const slide = syn.burrow && f.crouch && !f.blocking ? 0.6 : 0;
+  if (f.onGround) f.vx = (f.blocking || f.root > 0) ? 0 : dir * speed * (f.crouch ? slide : 1);
   else f.vx = dir * speed * 0.85;
 
   if (f.onGround && up && !f.crouch && !f.blocking && f.root === 0) {
@@ -302,6 +355,11 @@ function updateFighter(m, i, bits) {
     startSpecial(m, i);
     physics(f);
     return;
+  }
+  if (!f.blocking && f.onGround && (pressed & BTN.WP) && f.wcd > 0 && syn.bloodPrice && f.hp > f.maxHp * 0.15) {
+    f.hp -= f.maxHp * 0.08;
+    f.wcd = 0;
+    fxEvent(m, 'blast', 'fogo', f.x, f.y - 60);
   }
   if (!f.blocking && f.onGround && (pressed & BTN.WP) && f.wcd === 0) {
     startWeapon(m, i);
@@ -332,7 +390,7 @@ function slashThrough(m, i, move) {
   const lands = ahead > 0 && ahead < 290 && o.y > GROUND - 90;
   f.x = clamp(lands ? o.x + f.facing * 64 : f.x + f.facing * 210, FIGHTER_W / 2, STAGE_W - FIGHTER_W / 2);
   fxEvent(m, 'slash', 'raio', from, f.y - 70, f.x);
-  if (lands) applyHit(m, i, 1 - i, move, move.dmg * f.hero.stats.dmg * weaponOf(f.hero).dmg * berserk(f));
+  if (lands) applyHit(m, i, 1 - i, move, move.dmg * f.hero.stats.dmg * weaponOf(f.hero).dmg * berserk(f), 'melee');
 }
 
 /* Punching a thrown thing sends it back. */
@@ -382,6 +440,7 @@ function updateProjectiles(m) {
     }
     if (p.dead || p.noHit || p.done) continue;
     const j = 1 - p.owner, d = m.fighters[j], h = p.h || p.r;
+    if (d.crouch && p.move.zone === 'high' && synergyOf(d.hero).burrow) continue;
     if (Math.abs(d.x - p.x) < FIGHTER_W / 2 + p.r && p.y + h > d.y - FIGHTER_H && p.y - h < d.y) {
       if (p.group) {                                  // one row of spikes hits only once
         for (const q of m.projs) if (q.group === p.group && q.owner === p.owner) q.done = true;
@@ -439,6 +498,8 @@ function beginRound(m) {
   m.heroes = hs;
   m.fighters = [newFighter(hs[0], 220, 1), newFighter(hs[1], STAGE_W - 220, -1)];
   m.projs = [];
+  m.fighters.forEach((f, i) => { f.match = m; f.side = i; });
+  m.fighters.forEach((f, i) => { const s = synergyOf(f.hero); if (s.start) s.start(m, i); });
   m.timer = ROUND_FRAMES;
   m.phase = 'intro';
   m.t = 0;
@@ -478,6 +539,8 @@ function createMatch(opts) {
     scores: [0, 0], roundWinners: [], over: false, winner: null,
     events: [],
     drawRng: new Rng((opts.seed ^ 0x5bd1e995) >>> 0),
+    luck: new Rng((opts.seed ^ 0x2545f491) >>> 0),   // in-fight chance, same on both peers
+    used: [false, false],
     taken: { names: new Set(), hues: [] },
     fixedHeroes: opts.mode === 'fixed' ? opts.heroes.slice() : null,
   };

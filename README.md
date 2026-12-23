@@ -141,6 +141,109 @@ A arma e o elemento juntos definem a classe. **Especial** troca o poder da tecla
 | Arcano | Videntes | Passiva | As flechas fazem curva e seguem o rival. |
 | Sombra | Espreitadores | Sinergia | Parado por 2 s fica invisível; o próximo golpe causa o dobro. |
 
+## Raças e sinergias
+
+Cada herói sorteia uma raça e um dos seis lutadores. A dupla forma uma sinergia que age sozinha, sem botão. No visual, a raça muda só a cor da pele (quem está coberto, como o cavaleiro de armadura, quase não muda).
+
+### Humano
+
+| Lutador | Sinergia | Efeito |
+| --- | --- | --- |
+| Ninja | Aprendiz de Tudo | Depois de usar o U, o L recarrega na metade do tempo. |
+| Monge | Força de Vontade | Uma vez por luta, sobrevive a um golpe fatal com 1 de vida. |
+| Brigão | Lei da Rua | +5% de dano a cada golpe levado, até 25%. |
+| Samurai | Honra | O primeiro golpe de cada round causa o dobro. |
+| Cavaleiro | Juramento | Enquanto bloqueia, recupera vida. |
+| Místico | Estudioso | Todas as recargas são 15% menores. |
+
+### Elfo
+
+| Lutador | Sinergia | Efeito |
+| --- | --- | --- |
+| Ninja | Passo da Folha | Pulo duplo. |
+| Monge | Harmonia | Cinco segundos sem levar dano: cura 10%. |
+| Brigão | Fúria Graciosa | Golpes 20% mais rápidos enquanto tem mais vida que o rival. |
+| Samurai | Corte do Vento | O golpe forte lança uma rajada de vento. |
+| Cavaleiro | Guardião da Floresta | Bloqueando projéteis, não sofre dano. |
+| Místico | Sangue Antigo | O efeito do seu elemento dura 50% mais. |
+
+### Anão
+
+| Lutador | Sinergia | Efeito |
+| --- | --- | --- |
+| Ninja | Toupeira | Agachado, desliza por baixo de projéteis. |
+| Monge | Raiz de Pedra | Parado, não é empurrado. |
+| Brigão | Briga de Taverna | Golpes de perto causam +25%. |
+| Samurai | Aço Temperado | Cada bloqueio deixa o próximo golpe 30% mais forte. |
+| Cavaleiro | Muralha da Montanha | Recebe 20% menos dano abaixo de metade da vida. |
+| Místico | Mestre das Runas | A cada quatro golpes, uma runa explode no rival. |
+
+### Ork
+
+| Lutador | Sinergia | Efeito |
+| --- | --- | --- |
+| Ninja | Emboscada | Atacar caindo de um pulo causa +40%. |
+| Monge | Tambor de Guerra | Cada combo de três aumenta o dano até o fim do round. |
+| Brigão | Sede de Sangue | Abaixo de 30% de vida, cura 25% do dano causado. |
+| Samurai | Executor | A rasteira derruba o rival por mais tempo. |
+| Cavaleiro | Chefe de Guerra | O golpe forte quebra o bloqueio. |
+| Místico | Xamã | Depois de perder um round, recargas 40% menores no próximo. |
+
+### Sombras
+
+| Lutador | Sinergia | Efeito |
+| --- | --- | --- |
+| Ninja | Clone Noturno | Uma cópia repete seus socos com 30% do dano. |
+| Monge | Vazio Interior | 20% de chance de um golpe atravessar você. |
+| Brigão | Sombra Pesada | Sua sombra repete golpes fortes e rasteiras, atrasada. |
+| Samurai | Lâmina Fantasma | O golpe forte acerta também quem está atrás. |
+| Cavaleiro | Armadura Oca | Imune a queimadura e veneno. |
+| Místico | Ladrão de Alma | Cada acerto rouba meio segundo de recarga do rival. |
+
+### Zumbi
+
+| Lutador | Sinergia | Efeito |
+| --- | --- | --- |
+| Ninja | Membros Soltos | O soco alcança muito mais longe. |
+| Monge | Jejum Eterno | Golpes fracos não o atordoam. |
+| Brigão | Fome | Um golpe bem de perto morde: mais dano e cura. |
+| Samurai | Ronin Morto-vivo | Uma vez por luta, levanta com 25% de vida. |
+| Cavaleiro | Carne Podre | Quem bate de perto fica envenenado. |
+| Místico | Necromante | Ao dar um golpe forte, uma mão sai do chão e segura o rival. |
+
+### Dragão
+
+| Lutador | Sinergia | Efeito |
+| --- | --- | --- |
+| Ninja | Asas Curtas | Segure o pulo para planar. |
+| Monge | Sopro Interior | O quinto golpe solta uma baforada do seu elemento. |
+| Brigão | Cauda | A rasteira acerta dos dois lados. |
+| Samurai | Escama Afiada | Quem bloqueia você leva o dobro de dano residual. |
+| Cavaleiro | Couraça de Escamas | Os três primeiros golpes do round causam metade do dano. |
+| Místico | Sangue do Primeiro Dragão | Abaixo de 30% de vida, os poderes ficam maiores e mais fortes. |
+
+### Ciborgue
+
+| Lutador | Sinergia | Efeito |
+| --- | --- | --- |
+| Ninja | Propulsor | Toque duas vezes para o lado para disparar. |
+| Monge | Bateria | Ficar parado um segundo carrega o próximo golpe (+50%). |
+| Brigão | Pistão | O golpe forte empurra muito mais longe. |
+| Samurai | Mira Calculada | Golpes na distância máxima causam +30%. |
+| Cavaleiro | Blindagem Reativa | Levando muito dano seguido, solta um pulso que afasta. |
+| Místico | Sobrecarga | Usa o U duas vezes seguidas; depois a recarga dobra. |
+
+### Demônio
+
+| Lutador | Sinergia | Efeito |
+| --- | --- | --- |
+| Ninja | Passo Infernal | Depois de bloquear, aparece atrás do rival. |
+| Monge | Pecado | Sem recarga? Gasta 8% de vida e usa o U assim mesmo. |
+| Brigão | Ira | Quanto menos vida, mais dano (até +50%). |
+| Samurai | Pacto | +30% de dano, mas perde vida aos poucos. |
+| Cavaleiro | Cavaleiro Caído | Devolve 25% do dano dos golpes que bloqueia. |
+| Místico | Colecionador | Cada round vencido dá +10% de dano. |
+
 ## Elemento e aparência
 
 O elemento vem da cor da sinestesia: Fogo, Raio, Natureza, Gelo, Água, Arcano ou Sombra. Cada um tem sua aura (chamas, faíscas, folhas, neve, bolhas, runas, fumaça). A aparência também muda com as características:
@@ -173,6 +276,7 @@ js/weapons.js      Regras das armas e dos elementos
 js/weapondraw.js   Desenho das armas
 js/arts.js         As 42 classes (regras)
 js/artsdraw.js     Visual das classes
+js/races.js        Raças e sinergias (regras)
 js/sprites.js      Lutadores pintados: poses, cor de cada herói, retratos (só visual)
 js/atlas.js        Tabela de quadros, gerada por tools/cut_sprites.py
 assets/fighters/   Atlas dos 6 lutadores (+ camada do azul que recebe a cor do herói)
@@ -198,6 +302,7 @@ O save antigo do roguelite (`blade_reborn_*`) não é usado mais.
 ```
 node tests/sim-check.js
 node tests/classes-check.js
+node tests/races-check.js
 ```
 
 Verifica que duas simulações com a mesma semente e as mesmas entradas são idênticas (condição do modo online), que o modo sorte gera heróis únicos e iguais nos dois lados, que as partidas terminam e que dados de herói inválidos são rejeitados.

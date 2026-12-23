@@ -6,7 +6,7 @@ const path = require('path');
 const vm = require('vm');
 
 const ctx = vm.createContext({ console, Math, JSON, Set, Map, Number, String, Object, Array });
-for (const f of ['core.js', 'heroes.js', 'weapons.js', 'elements.js', 'arts.js', 'fight.js', 'bot.js']) {
+for (const f of ['core.js', 'heroes.js', 'races.js', 'weapons.js', 'elements.js', 'arts.js', 'fight.js', 'bot.js']) {
   vm.runInContext(fs.readFileSync(path.join(__dirname, '..', 'js', f), 'utf8'), ctx, { filename: f });
 }
 
@@ -15,7 +15,7 @@ const results = vm.runInContext(`(function () {
   const hero = (weapon, el) => {
     const h = makeHero(new Rng(5), { names: new Set(), hues: [] });
     Object.assign(h.stats, { hp: 120, spd: 3.2, jump: 11, dmg: 1, reach: 1, weight: 1, aspd: 1 });
-    h.weapon = weapon; h.syn.hue = hue(el); h.passive = 'swift'; h.special = 'shield';
+    h.weapon = weapon; h.race = 'humano'; h.style = 'cavaleiro'; h.syn.hue = hue(el); h.passive = 'swift'; h.special = 'shield';
     return h;
   };
   // a fresh fight with the two fighters "gap" apart; the rival is neutral steel
