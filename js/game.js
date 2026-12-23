@@ -626,6 +626,21 @@ function checkOver() {
 
 function frame(now) {
   requestAnimationFrame(frame);
+  pump(now);
+}
+
+/* Browsers stop animation frames in a hidden or minimised tab. Online, that
+   would stall the other player too, so a worker's clock (which is not slowed
+   down) keeps the match going until the tab is back. */
+function keepAliveWhenHidden() {
+  try {
+    const code = 'setInterval(() => postMessage(0), 16)';
+    const clock = new Worker(URL.createObjectURL(new Blob([code], { type: 'text/javascript' })));
+    clock.onmessage = () => { if (document.hidden && G.netMode && G.view === 'fight') pump(performance.now()); };
+  } catch (e) { /* no workers: the match simply pauses while hidden */ }
+}
+
+function pump(now) {
   const dt = Math.min(100, now - (G.last || now));
   G.last = now;
   if (G.view === 'menu' && G.menuHeroes) drawMenuArt($('menu-art'), G.menuHeroes, now / 1000);
@@ -803,6 +818,7 @@ function init() {
   renderFixed();
   show('menu');
   requestAnimationFrame(frame);
+  keepAliveWhenHidden();
 }
 
 init();
