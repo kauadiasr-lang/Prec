@@ -213,7 +213,7 @@ function drawFighter(ctx, f, t, victory) {
     ctx.globalAlpha = 1;
   }
   // motion smear: a tapered streak of light behind the fist or foot
-  if (!victory && !ko && f.state === 'attack' && f.atk && f.st > f.atk.startup && f.st <= f.atk.startup + f.atk.active + 3) {
+  if (!victory && !ko && f.state === 'attack' && f.atk && !f.atk.arm && f.st > f.atk.startup && f.st <= f.atk.startup + f.atk.active + 3) {
     smear(ctx, tip[0] - 6, tip[1], L.brutal ? 92 : 70, L.brutal ? 13 : 9, L.hue, 1 - (f.st - f.atk.startup) / (f.atk.active + 5));
   }
   ctx.globalCompositeOperation = 'source-over';

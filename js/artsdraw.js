@@ -430,32 +430,52 @@ function drawArtFx(ctx, s, t) {
 
 /* ---------------- on the fighter ---------------- */
 
-/* The path the weapon leaves in the air, in the colour of the element. */
+/* The path the weapon leaves in the air: a thin blade of light that follows the
+   swing and thins out to nothing, tinted by the element. Quiet on purpose — the
+   weapon itself is what should be seen. */
 function armTrail(ctx, f, mv, el, k, t, tipY) {
+  if (k > 0.6) return;                                    // gone quickly
   const heavy = mv.name === 'Golpe forte';
   const far = mv.reach * f.hero.stats.reach * weaponOf(f.hero).reach;
+  const fade = 1 - k / 0.6;
   ctx.save();
-  ctx.globalAlpha = 1 - k;
-  ctx.strokeStyle = PAL[el][0];
-  ctx.lineCap = 'round';
-  const arc = (x, y, r, a, b, w) => { ctx.lineWidth = w; ctx.beginPath(); ctx.arc(x, y, r, a, b, b < a); ctx.stroke(); };
-  if (mv.arm === 'espada') {
-    arc(22, tipY - 4, far - 14, heavy ? -1.35 : -0.7, heavy ? 0.9 : 0.5, heavy ? 13 * (1 - k) + 2 : 7);
-  } else if (mv.arm === 'faca') {
-    arc(20, tipY, far - 12, -0.5, 0.45, 5);
-    if (heavy) arc(20, tipY + 6, far - 22, -0.2, 0.8, 5);
-  } else if (mv.arm === 'martelo') {
-    arc(18, tipY, far - 18, -1.5, 0.7, heavy ? 17 * (1 - k) + 2 : 9);
-    if (heavy) { halo(ctx, el, far - 6, -8, 60, 0.9 * (1 - k)); burstMatter(ctx, el, far - 6, -14, 52, k, t, 9); }
-  } else if (mv.arm === 'lanca') {
-    ctx.lineWidth = heavy ? 9 * (1 - k) + 2 : 4;
-    for (const dy of heavy ? [-12, 0, 12] : [0]) { ctx.beginPath(); ctx.moveTo(far * 0.3, tipY + dy); ctx.lineTo(far - Math.abs(dy), tipY + dy); ctx.stroke(); }
-  } else if (mv.arm === 'manopla') {
-    if (heavy) arc(26, tipY, 52, 1.4, -0.9, 12 * (1 - k) + 2);
-    else halo(ctx, el, far - 6, tipY, 30, 0.9 * (1 - k));
-  } else if (mv.arm === 'arco') {
-    if (heavy) halo(ctx, el, 46, tipY, 34, 0.9 * (1 - k));
-    else arc(20, tipY, far - 16, -0.8, 0.6, 7);
+  ctx.globalCompositeOperation = 'lighter';
+  ctx.globalAlpha = 0.55 * fade;
+  // a crescent between two curves: wide at the leading end, a point at the tail
+  const crescent = (x, y, r, from, to, width) => {
+    const steps = 14, pt = (i, inset) => {
+      const a = from + (to - from) * (i / steps), rr = r - inset;
+      return [x + Math.cos(a) * rr, y + Math.sin(a) * rr];
+    };
+    const g = ctx.createLinearGradient(...pt(0, 0), ...pt(steps, 0));
+    g.addColorStop(0, 'rgba(255,255,255,0)');
+    g.addColorStop(0.55, PAL[el][0]);
+    g.addColorStop(1, '#ffffff');
+    ctx.fillStyle = g;
+    ctx.beginPath();
+    for (let i = 0; i <= steps; i++) ctx.lineTo(...pt(i, 0));
+    for (let i = steps; i >= 0; i--) ctx.lineTo(...pt(i, width * Math.sin((i / steps) * Math.PI * 0.62)));
+    ctx.fill();
+  };
+  if (mv.arm === 'espada') crescent(20, tipY - 2, far - 16, heavy ? -1.25 : -0.75, heavy ? 0.75 : 0.45, heavy ? 15 : 9);
+  else if (mv.arm === 'martelo') crescent(18, tipY, far - 20, heavy ? -1.5 : -1.1, heavy ? 0.6 : 0.3, heavy ? 13 : 8);
+  else if (mv.arm === 'faca') {
+    crescent(22, tipY, far - 8, -0.55, 0.35, 5);
+    if (heavy) crescent(22, tipY + 4, far - 16, 0.55, -0.25, 5);
+  } else if (mv.arm === 'arco' && !heavy) crescent(20, tipY, far - 14, -0.7, 0.45, 6);
+  else if (mv.arm === 'manopla' && heavy) crescent(14, tipY + 14, 46, 1.2, -0.9, 10);
+  else if (mv.arm === 'lanca') {                          // one needle of light ahead of the point
+    ctx.fillStyle = PAL[el][0];
+    ctx.beginPath();
+    ctx.moveTo(far * 0.45, tipY); ctx.lineTo(far * 0.86, tipY - (heavy ? 4 : 2.5));
+    ctx.lineTo(far + (heavy ? 14 : 4), tipY); ctx.lineTo(far * 0.86, tipY + (heavy ? 4 : 2.5));
+    ctx.fill();
+  }
+  if (mv.arm === 'martelo' && heavy) {                    // the ground feels it: a low ring of dust
+    ctx.globalAlpha = 0.5 * fade;
+    ctx.strokeStyle = PAL[el][0];
+    ctx.lineWidth = 2.5;
+    ctx.beginPath(); ctx.ellipse(far - 10, -2, 18 + k * 60, 4 + k * 8, 0, 0, Math.PI * 2); ctx.stroke();
   }
   ctx.restore();
 }
