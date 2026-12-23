@@ -46,11 +46,14 @@ const G = {
   disconnected: false,
   overWinner: undefined,
   shake: 0,
+  impacts: [],
+  menuHeroes: null,
   fx: null,
   ctx: null,
   canvas: null,
 };
 
+const cardHeroes = new Map();
 const $ = id => document.getElementById(id);
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
@@ -97,6 +100,7 @@ function saveMeta() {
 
 function show(view) {
   G.view = view;
+  if (view === 'menu') newMenuHeroes();
   document.querySelectorAll('.screen').forEach(s => s.classList.toggle('active', s.id === 'v-' + view));
 }
 
@@ -112,7 +116,10 @@ function heroCard(h) {
   const bar = (v, lo, hi) => `<i style="width:${Math.round(clamp((v - lo) / (hi - lo), 0, 1) * 100)}%"></i>`;
   const sp = SPECIALS.find(x => x.key === h.special);
   const pa = PASSIVES.find(x => x.key === h.passive);
+  const key = h.name + '|' + h.syn.hue;
+  cardHeroes.set(key, h);
   return `<div class="card" style="--hue:${h.syn.hue}">
+    <canvas class="portrait" width="300" height="220" data-hero="${esc(key)}"></canvas>
     <div class="card-head"><b>${esc(h.name)}</b><span class="rar r${h.rarity}">${RARITY_NAMES[h.rarity]}</span></div>
     <div class="stats">
       <div>Vida <span>${s.hp}</span>${bar(s.hp, 85, 135)}</div>
@@ -125,6 +132,7 @@ function heroCard(h) {
     </div>
     <div class="special"><b>✦ ${esc(sp.name)}</b> — ${esc(sp.desc)}</div>
     <div class="passive"><b>★ ${esc(pa.name)}</b> — ${esc(pa.desc)}</div>
+    <div class="syn">Estilo: ${STYLE_PT[looksOf(h).style]}</div>
     <div class="syn"><span class="swatch"></span>Sinestesia: ${esc(synText(h))}</div>
   </div>`;
 }
@@ -143,6 +151,7 @@ function renderPicker(id) {
     d.addEventListener('click', () => { G.picked = h; renderPicker(id); });
     box.appendChild(d);
   }
+  paintCards(box);
 }
 
 function renderFixed() {
@@ -168,6 +177,8 @@ function renderFixed() {
   } else {
     c.innerHTML = `<p class="hint">Sorteie um soldado por ${ROLL_COST} moedas.</p>`;
   }
+  paintCards(r);
+  paintCards(c);
   $('btn-roll').disabled = !!G.meta.candidate || G.meta.coins < ROLL_COST;
   $('btn-setup-fixed').disabled = G.meta.roster.length === 0;
 }
@@ -250,6 +261,7 @@ function beginFight() {
   G.disconnected = false;
   G.overWinner = undefined;
   G.shake = 0;
+  G.impacts = [];
   G.fx = new ParticleSystem(700);
   show('fight');
   $('pause').classList.add('hidden');
@@ -480,11 +492,13 @@ function onEvent(ev) {
       announce('LUTA!', 0.7);
       break;
     case 'hit':
+      G.impacts.push({ x: ev.x, y: ev.y, hue: ev.syn.hue, big: ev.big, t: 0 });
       burst(ev.x, ev.y, ev.syn, ev.big ? 22 : 10);
       sound(ev.syn, ev.big ? 0 : 2, ev.big ? 0.22 : 0.12, ev.big ? 0.28 : 0.18);
       G.shake = Math.max(G.shake, ev.big ? 9 : 4);
       break;
     case 'block':
+      G.impacts.push({ x: ev.x, y: ev.y, hue: 210, big: false, t: 0 });
       burst(ev.x, ev.y, ev.syn, 6);
       AudioSys.block();
       break;
@@ -561,6 +575,7 @@ function frame(now) {
   requestAnimationFrame(frame);
   const dt = Math.min(100, now - (G.last || now));
   G.last = now;
+  if (G.view === 'menu' && G.menuHeroes) drawMenuArt($('menu-art'), G.menuHeroes, now / 1000);
   if (G.view !== 'fight' || !G.match) return;
 
   sampleEdges();
@@ -593,22 +608,10 @@ function frame(now) {
 }
 
 function drawFrame(now) {
-  const ctx = G.ctx, m = G.match;
+  const ctx = G.ctx;
   ctx.setTransform(1, 0, 0, 1, 0, 0);
-  ctx.clearRect(0, 0, STAGE_W, STAGE_H);
-  ctx.save();
-  if (G.shake > 0.3) {
-    ctx.translate((Math.random() * 2 - 1) * G.shake, (Math.random() * 2 - 1) * G.shake);
-    G.shake *= 0.85;
-  } else G.shake = 0;
-  const t = now / 1000;
-  drawStage(ctx, m.seed, t);
-  if (m.fighters) {
-    for (const f of m.fighters) drawFighter(ctx, f, t);
-    for (const p of m.projs) drawProj(ctx, p);
-  }
-  G.fx.draw(ctx);
-  drawHUD(ctx, m, G.localIdx, t);
+  drawFight(ctx, G, now / 1000);
+  if (G.shake > 0.3) G.shake *= 0.85; else G.shake = 0;
   if (G.waiting) {
     ctx.fillStyle = 'rgba(0,0,0,0.5)';
     ctx.fillRect(0, 0, STAGE_W, STAGE_H);
@@ -617,7 +620,22 @@ function drawFrame(now) {
     ctx.textAlign = 'center';
     ctx.fillText('Aguardando o adversário…', STAGE_W / 2, STAGE_H / 2);
   }
-  ctx.restore();
+}
+
+/* Portraits are painted after the card HTML is in the document. */
+function paintCards(root) {
+  root.querySelectorAll('canvas[data-hero]').forEach(c => {
+    const h = cardHeroes.get(c.dataset.hero);
+    if (h) paintPortrait(c, h);
+  });
+}
+
+function newMenuHeroes() {
+  const rng = new Rng((Math.random() * 4294967296) >>> 0);
+  const taken = { names: new Set(), hues: [] };
+  const a = makeHero(rng, taken);
+  taken.hues.push(a.syn.hue);
+  G.menuHeroes = [a, makeHero(rng, taken)];
 }
 
 /* ---------------- wiring ---------------- */

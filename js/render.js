@@ -1,175 +1,400 @@
 'use strict';
 /* ============================================================
-   render.js — stage, fighters, projectiles and HUD. Cosmetic only:
-   nothing here may change simulation state.
+   render.js — stages, camera, fighters, projectiles and HUD.
+   Cosmetic only: nothing here may change simulation state.
    ============================================================ */
 
-function drawStage(ctx, seed, t) {
-  const hue = seed % 360;
-  const g = ctx.createLinearGradient(0, 0, 0, STAGE_H);
-  g.addColorStop(0, `hsl(${hue},45%,14%)`);
-  g.addColorStop(1, `hsl(${(hue + 40) % 360},40%,6%)`);
-  ctx.fillStyle = g;
-  ctx.fillRect(0, 0, STAGE_W, STAGE_H);
+const GROUND_SCREEN_Y = 468;
 
-  ctx.fillStyle = `hsla(${hue},30%,25%,0.5)`;
-  for (let i = 0; i < 6; i++) {
-    const x = 80 + i * 150;
-    ctx.fillRect(x, 150, 26, GROUND - 150);
-    ctx.fillRect(x - 8, 140, 42, 12);
-  }
-  const glow = ctx.createRadialGradient(480, 120, 10, 480, 120, 240);
-  glow.addColorStop(0, `hsla(${hue},80%,70%,${0.22 + 0.04 * Math.sin(t * 1.3)})`);
-  glow.addColorStop(1, 'rgba(0,0,0,0)');
-  ctx.fillStyle = glow;
+/* ---------------- stages (static art cached per seed) ---------------- */
+
+let stageCache = { seed: null, canvas: null, theme: 0 };
+
+function buildStage(seed) {
+  const c = document.createElement('canvas');
+  c.width = STAGE_W * 2; c.height = STAGE_H * 2;
+  const ctx = c.getContext('2d');
+  ctx.scale(2, 2);
+  const theme = seed % 3;
+  const r = new Rng(seed ^ 0x77aa);
+  const sky = [['#1b0b3a', '#8d2b56', '#ff9a4d'], ['#04061a', '#121c4a', '#3a2c6e'], ['#140305', '#3d0a0a', '#8a240c']][theme];
+  const g = ctx.createLinearGradient(0, 0, 0, GROUND);
+  g.addColorStop(0, sky[0]); g.addColorStop(0.65, sky[1]); g.addColorStop(1, sky[2]);
+  ctx.fillStyle = g;
   ctx.fillRect(0, 0, STAGE_W, GROUND);
 
-  ctx.fillStyle = `hsl(${hue},25%,18%)`;
-  ctx.fillRect(0, GROUND, STAGE_W, STAGE_H - GROUND);
-  ctx.fillStyle = `hsl(${hue},70%,60%)`;
-  ctx.fillRect(0, GROUND, STAGE_W, 2);
+  const poly = (pts, fill) => {
+    ctx.beginPath(); ctx.moveTo(pts[0][0], pts[0][1]);
+    for (let i = 1; i < pts.length; i++) ctx.lineTo(pts[i][0], pts[i][1]);
+    ctx.closePath(); ctx.fillStyle = fill; ctx.fill();
+  };
+
+  if (theme === 0) {                         // temple at dusk
+    ctx.fillStyle = '#ffd98a';
+    ctx.beginPath(); ctx.arc(480, 250, 92, 0, TAU); ctx.fill();
+    poly([[0, 330], [120, 230], [230, 320], [360, 215], [520, 340], [700, 220], [840, 315], [960, 250], [960, 430], [0, 430]], '#4a1f48');
+    for (const bx of [150, 810]) {
+      for (let k = 0; k < 4; k++) {
+        const w = 150 - k * 26, y = 390 - k * 52;
+        ctx.fillStyle = '#21101f'; ctx.fillRect(bx - w * 0.3, y - 40, w * 0.6, 42);
+        poly([[bx - w / 2 - 12, y - 34], [bx - w * 0.3, y - 56], [bx + w * 0.3, y - 56], [bx + w / 2 + 12, y - 34]], '#160a15');
+        ctx.fillStyle = '#ffb14a'; ctx.fillRect(bx - 7, y - 30, 5, 14); ctx.fillRect(bx + 3, y - 30, 5, 14);
+      }
+    }
+    for (const x of [300, 660]) {             // torii posts
+      ctx.fillStyle = '#7c1a1f'; ctx.fillRect(x - 9, 250, 18, 180);
+    }
+    poly([[270, 244], [690, 244], [704, 222], [256, 222]], '#8f2025');
+    ctx.fillStyle = '#7c1a1f'; ctx.fillRect(292, 268, 376, 14);
+  } else if (theme === 1) {                  // night rooftops
+    ctx.fillStyle = '#fff';
+    for (let i = 0; i < 90; i++) { ctx.globalAlpha = r.range(0.2, 0.9); ctx.fillRect(r.range(0, 960), r.range(0, 250), 1.6, 1.6); }
+    ctx.globalAlpha = 1;
+    ctx.fillStyle = '#e9efff'; ctx.beginPath(); ctx.arc(720, 110, 48, 0, TAU); ctx.fill();
+    ctx.fillStyle = '#121c4a'; ctx.beginPath(); ctx.arc(700, 100, 44, 0, TAU); ctx.fill();
+    for (const [color, base, lit] of [['#171a44', 120, '#6a6fd0'], ['#0b0d26', 70, '#ffd76a']]) {
+      for (let x = -20; x < 960;) {
+        const w = r.range(50, 110), h = r.range(base, base + 150);
+        ctx.fillStyle = color; ctx.fillRect(x, GROUND - h, w, h);
+        ctx.fillStyle = lit;
+        for (let wy = GROUND - h + 10; wy < GROUND - 20; wy += 18) {
+          for (let wx = x + 8; wx < x + w - 8; wx += 14) if (r.next() < 0.22) ctx.fillRect(wx, wy, 5, 8);
+        }
+        x += w + r.range(2, 14);
+      }
+    }
+  } else {                                   // lava cavern
+    const lava = ctx.createRadialGradient(480, 430, 20, 480, 430, 420);
+    lava.addColorStop(0, 'rgba(255,170,40,0.85)'); lava.addColorStop(1, 'rgba(255,60,0,0)');
+    ctx.fillStyle = lava; ctx.fillRect(0, 0, 960, 430);
+    for (let x = 0; x < 960; x += 46) {
+      poly([[x - 20, 0], [x + 46, 0], [x + r.range(0, 30), r.range(40, 170)]], '#1c0605');
+    }
+    poly([[0, 430], [0, 210], [90, 280], [150, 190], [240, 380], [330, 430]], '#260807');
+    poly([[960, 430], [960, 190], [880, 290], [800, 210], [710, 370], [620, 430]], '#260807');
+    for (const x of [200, 760]) {
+      ctx.fillStyle = '#3a120e'; ctx.fillRect(x - 20, 210, 40, 220);
+      ctx.fillStyle = '#ff7a1a'; ctx.fillRect(x - 3, 250, 6, 120);
+      ctx.fillStyle = '#522019'; ctx.fillRect(x - 30, 200, 60, 16);
+    }
+  }
+
+  // floor with perspective boards
+  const floor = [['#5b2b22', '#24100d'], ['#3a3f5e', '#12142a'], ['#3b1a14', '#120605']][theme];
+  const fg = ctx.createLinearGradient(0, GROUND - 14, 0, STAGE_H);
+  fg.addColorStop(0, floor[0]); fg.addColorStop(1, floor[1]);
+  ctx.fillStyle = fg;
+  ctx.fillRect(0, GROUND - 14, STAGE_W, STAGE_H - GROUND + 14);
+  ctx.strokeStyle = 'rgba(0,0,0,0.4)'; ctx.lineWidth = 2;
+  ctx.beginPath();
+  for (let x = -480; x <= 1440; x += 80) { ctx.moveTo(480 + (x - 480) * 0.72, GROUND - 14); ctx.lineTo(x, STAGE_H); }
+  for (const y of [GROUND + 8, GROUND + 38, GROUND + 80]) { ctx.moveTo(0, y); ctx.lineTo(960, y); }
+  ctx.stroke();
+  ctx.fillStyle = 'rgba(255,220,180,0.35)';
+  ctx.fillRect(0, GROUND - 15, STAGE_W, 2);
+
+  stageCache = { seed, canvas: c, theme };
 }
 
-function drawFighter(ctx, f, t) {
-  const syn = f.hero.syn;
-  const main = `hsl(${syn.hue},75%,58%)`;
-  const dark = `hsl(${syn.hue},60%,26%)`;
-  const glow = `hsla(${syn.hue},100%,68%,0.6)`;
-  const H = FIGHTER_H * (f.crouch && f.onGround ? 0.72 : 1);
+function drawStage(ctx, seed, t) {
+  if (stageCache.seed !== seed) buildStage(seed);
+  ctx.drawImage(stageCache.canvas, 0, 0, STAGE_W, STAGE_H);
+  const theme = stageCache.theme;
+  // drifting petals, fireflies or embers
+  const color = ['#ff9ec4', '#9fd4ff', '#ffb23a'][theme];
+  ctx.fillStyle = color;
+  for (let i = 0; i < 28; i++) {
+    const x = (i * 137 + t * (theme === 2 ? 8 : 22) * (1 + (i % 3))) % 980 - 10;
+    const y = theme === 2
+      ? GROUND - ((t * 26 * (1 + (i % 4) * 0.3) + i * 61) % 340)
+      : (i * 71 + t * 17 * (1 + (i % 2))) % GROUND;
+    ctx.globalAlpha = 0.25 + 0.5 * Math.abs(Math.sin(t * 2 + i));
+    ctx.fillRect(x, y, 3, theme === 0 ? 2 : 3);
+  }
+  ctx.globalAlpha = 1;
+}
+
+/* ---------------- camera: zoom in when the fighters are close ---------------- */
+
+const camera = { zoom: 1.3, x: STAGE_W / 2 };
+
+function updateCamera(fighters) {
+  const [a, b] = fighters;
+  const spread = Math.abs(a.x - b.x);
+  const zoom = clamp(760 / (spread + 260), 1.1, 1.65);
+  camera.zoom += (zoom - camera.zoom) * 0.08;
+  const half = STAGE_W / (2 * camera.zoom);
+  const x = clamp((a.x + b.x) / 2, half, STAGE_W - half);
+  camera.x += (x - camera.x) * 0.12;
+  camera.x = clamp(camera.x, half, STAGE_W - half);
+}
+
+function applyCamera(ctx) {
+  ctx.translate(STAGE_W / 2, GROUND_SCREEN_Y);
+  ctx.scale(camera.zoom, camera.zoom);
+  ctx.translate(-camera.x, -GROUND);
+}
+
+/* ---------------- fighters ---------------- */
+
+const poseCache = new WeakMap();
+
+function drawFighter(ctx, f, t, victory) {
+  let c = poseCache.get(f);
+  const target = targetPose(f, t, victory);
+  if (!c) { c = { pose: clonePose(target), ko: 0 }; poseCache.set(f, c); }
+  blendPose(c.pose, target, f.state === 'attack' || f.state === 'stun' ? 0.55 : 0.3);
+  c.ko = f.state === 'ko' ? Math.min(1, c.ko + 0.07) : 0;
+  const L = looksOf(f.hero);
+
+  // shadow
+  const lift = clamp((GROUND - f.y) / 160, 0, 1);
+  ctx.fillStyle = `rgba(0,0,0,${0.45 - lift * 0.25})`;
+  ctx.beginPath();
+  ctx.ellipse(f.x, GROUND + 3, 42 * (1 - lift * 0.4), 8, 0, 0, TAU);
+  ctx.fill();
 
   ctx.save();
-  ctx.translate(f.x, f.y);
-  if (f.state === 'ko') ctx.rotate(-1.4 * f.facing);
-  if (f.state === 'stun' && f.lock > 6) ctx.rotate(-0.12 * f.facing);
+  ctx.translate(f.x, f.y - c.ko * 14);
   ctx.scale(f.facing, 1);
+  if (c.ko) ctx.rotate(-c.ko * Math.PI / 2);
 
   if (f.shield > 0) {
-    ctx.strokeStyle = glow;
-    ctx.lineWidth = 4;
-    ctx.beginPath();
-    ctx.arc(0, -H / 2, 56, 0, TAU);
-    ctx.stroke();
+    ctx.strokeStyle = L.glow;
+    ctx.fillStyle = `hsla(${L.hue},100%,70%,0.16)`;
+    ctx.lineWidth = 3;
+    ctx.beginPath(); ctx.ellipse(4, -62, 52, 76, 0, 0, TAU); ctx.fill(); ctx.stroke();
+  }
+  if (f.state === 'cast') {
+    const g = ctx.createRadialGradient(0, -70, 5, 0, -70, 90);
+    g.addColorStop(0, `hsla(${L.hue},100%,70%,0.55)`);
+    g.addColorStop(1, `hsla(${L.hue},100%,60%,0)`);
+    ctx.fillStyle = g;
+    ctx.beginPath(); ctx.arc(0, -70, 90, 0, TAU); ctx.fill();
   }
 
-  // legs (a small stride while moving on the ground)
-  const stride = f.onGround && Math.abs(f.vx) > 0.5 ? Math.sin(t * 14) * 8 : 0;
-  ctx.strokeStyle = dark;
-  ctx.lineWidth = 12;
-  ctx.lineCap = 'round';
-  ctx.beginPath();
-  ctx.moveTo(-6, -H * 0.42); ctx.lineTo(-8 - stride, 0);
-  ctx.moveTo(6, -H * 0.42);  ctx.lineTo(8 + stride, 0);
-  ctx.stroke();
+  const { hand, foot } = drawBody(ctx, f.hero, c.pose, t);
 
-  // torso and head
-  ctx.fillStyle = main;
-  ctx.beginPath();
-  ctx.roundRect(-15, -H * 0.82, 30, H * 0.45, 7);
-  ctx.fill();
-  ctx.fillStyle = '#f3d6b8';
-  ctx.beginPath();
-  ctx.arc(0, -H * 0.92, 12, 0, TAU);
-  ctx.fill();
-  ctx.fillStyle = glow;
-  ctx.fillRect(2, -H * 0.94, 9, 4);
-
-  // arm: extends on attacks, guards when blocking
-  let hx = 18, hy = -H * 0.62;
-  if (f.state === 'attack' && f.atk) {
-    const a = f.atk;
-    const p = f.st <= a.startup ? 0.3 : (f.st <= a.startup + a.active ? 1 : 0.6);
-    hx = 18 + p * (a.reach || 0) * 0.7;
-    hy = a.zone === 'low' ? -H * 0.35 : -H * 0.62;
-  } else if (f.blocking) {
-    hx = 20; hy = -H * 0.8;
+  // strike arc during the active frames
+  if (f.state === 'attack' && f.atk && f.st > f.atk.startup && f.st <= f.atk.startup + f.atk.active + 3) {
+    const kicking = /Chute|Rasteira|forte/.test(f.atk.name);
+    const p = kicking ? foot : hand;
+    ctx.globalCompositeOperation = 'lighter';
+    ctx.strokeStyle = L.glow;
+    ctx.lineCap = 'round';
+    for (let i = 0; i < 3; i++) {
+      ctx.globalAlpha = 0.6 - i * 0.18;
+      ctx.lineWidth = 7 - i * 2;
+      ctx.beginPath();
+      ctx.arc(p[0] - 24 - i * 5, p[1], 30 + i * 3, -1.0, 1.0);
+      ctx.stroke();
+    }
+    ctx.globalAlpha = 1;
+    ctx.globalCompositeOperation = 'source-over';
   }
-  ctx.strokeStyle = main;
-  ctx.lineWidth = 8;
-  ctx.beginPath();
-  ctx.moveTo(8, -H * 0.7);
-  ctx.lineTo(hx, hy);
-  ctx.stroke();
-  ctx.fillStyle = glow;
-  ctx.beginPath();
-  ctx.arc(hx, hy, 7, 0, TAU);
-  ctx.fill();
   ctx.restore();
 }
 
-function drawProj(ctx, p) {
-  ctx.save();
-  if (p.kind === 'quake') {
-    const w = p.r * 2.2;
-    ctx.fillStyle = `hsla(${p.hue},90%,65%,0.75)`;
+function drawImpacts(ctx, impacts) {
+  ctx.globalCompositeOperation = 'lighter';
+  for (let i = impacts.length - 1; i >= 0; i--) {
+    const s = impacts[i];
+    s.t += 1;
+    if (s.t > 11) { impacts.splice(i, 1); continue; }
+    const k = s.t / 11;
+    const r = (s.big ? 56 : 34) * (0.4 + k);
+    ctx.globalAlpha = 1 - k;
+    ctx.fillStyle = `hsl(${s.hue},100%,72%)`;
     ctx.beginPath();
-    ctx.moveTo(p.x - w, GROUND);
-    ctx.lineTo(p.x, GROUND - 16);
-    ctx.lineTo(p.x + w, GROUND);
+    for (let j = 0; j < 16; j++) {
+      const a = (j / 16) * TAU + s.x;
+      const d = j % 2 ? r * 0.22 : r * (j % 4 ? 0.65 : 1);
+      ctx.lineTo(s.x + Math.cos(a) * d, s.y + Math.sin(a) * d);
+    }
     ctx.fill();
+    ctx.fillStyle = '#fff';
+    ctx.beginPath(); ctx.arc(s.x, s.y, r * 0.18, 0, TAU); ctx.fill();
+  }
+  ctx.globalAlpha = 1;
+  ctx.globalCompositeOperation = 'source-over';
+}
+
+function drawProj(ctx, p, t) {
+  ctx.save();
+  ctx.globalCompositeOperation = 'lighter';
+  if (p.kind === 'quake') {
+    for (let i = 0; i < 4; i++) {
+      const x = p.x - Math.sign(p.vx) * i * 14, h = 40 - i * 8 + Math.sin(t * 30 + i) * 4;
+      ctx.fillStyle = `hsla(${p.hue},95%,62%,${0.8 - i * 0.18})`;
+      ctx.beginPath();
+      ctx.moveTo(x - 13, GROUND); ctx.lineTo(x - 3, GROUND - h); ctx.lineTo(x + 3, GROUND - h * 0.45); ctx.lineTo(x + 9, GROUND - h * 0.8); ctx.lineTo(x + 14, GROUND);
+      ctx.fill();
+    }
   } else {
-    const g = ctx.createRadialGradient(p.x, p.y, 0, p.x, p.y, p.r * 2.4);
+    const dir = Math.sign(p.vx);
+    const g = ctx.createRadialGradient(p.x, p.y, 0, p.x, p.y, p.r * 2.6);
     g.addColorStop(0, '#ffffff');
     g.addColorStop(0.35, `hsl(${p.hue},95%,65%)`);
     g.addColorStop(1, `hsla(${p.hue},95%,50%,0)`);
-    ctx.globalCompositeOperation = 'lighter';
+    ctx.fillStyle = `hsla(${p.hue},95%,60%,0.45)`;
+    ctx.beginPath(); ctx.moveTo(p.x, p.y - p.r); ctx.lineTo(p.x - dir * (48 + Math.sin(t * 40) * 6), p.y); ctx.lineTo(p.x, p.y + p.r); ctx.fill();
     ctx.fillStyle = g;
-    ctx.beginPath();
-    ctx.arc(p.x, p.y, p.r * 2.4, 0, TAU);
-    ctx.fill();
+    ctx.beginPath(); ctx.arc(p.x, p.y, p.r * 2.6, 0, TAU); ctx.fill();
   }
   ctx.restore();
 }
 
-function drawBar(ctx, f, left, you, wins) {
-  const x = left ? 30 : 510, w = 420, y = 26, h = 22;
-  const pct = clamp(f.hp / f.maxHp, 0, 1);
-  ctx.fillStyle = 'rgba(0,0,0,0.6)';
-  ctx.fillRect(x - 3, y - 3, w + 6, h + 6);
-  ctx.fillStyle = '#3b0d0d';
-  ctx.fillRect(x, y, w, h);
-  ctx.fillStyle = `hsl(${f.hero.syn.hue},80%,55%)`;
-  const fw = w * pct;
-  ctx.fillRect(left ? x : x + w - fw, y, fw, h);
+/* ---------------- HUD ---------------- */
 
-  ctx.fillStyle = '#ffffff';
-  ctx.font = '700 17px sans-serif';
+const hudGhost = [1, 1];
+
+function drawBar(ctx, f, i, you, wins) {
+  const left = i === 0;
+  const pct = clamp(f.hp / f.maxHp, 0, 1);
+  hudGhost[i] = pct > hudGhost[i] ? pct : hudGhost[i] + (pct - hudGhost[i]) * 0.04;
+  const L = looksOf(f.hero);
+
+  ctx.save();
+  if (!left) { ctx.translate(STAGE_W, 0); ctx.scale(-1, 1); }   // mirror the right side
+  const x = 84, w = 350, y = 24, h = 24, slant = 12;
+  const bar = (frac, fill) => {
+    const fw = w * frac;
+    if (fw <= 0) return;
+    ctx.beginPath();
+    ctx.moveTo(x + w - fw, y); ctx.lineTo(x + w, y); ctx.lineTo(x + w - slant, y + h); ctx.lineTo(x + w - fw - slant, y + h);
+    ctx.closePath(); ctx.fillStyle = fill; ctx.fill();
+  };
+  ctx.save();
+  ctx.translate(0, 0);
+  bar(1, '#240a0c');
+  bar(hudGhost[i], '#ffffff');
+  const grad = ctx.createLinearGradient(0, y, 0, y + h);
+  const low = pct < 0.3;
+  grad.addColorStop(0, low ? '#ff7a5a' : '#ffe26a');
+  grad.addColorStop(1, low ? '#b01414' : '#e07b10');
+  bar(pct, grad);
+  ctx.beginPath();
+  ctx.moveTo(x, y); ctx.lineTo(x + w, y); ctx.lineTo(x + w - slant, y + h); ctx.lineTo(x - slant, y + h);
+  ctx.closePath(); ctx.lineWidth = 3; ctx.strokeStyle = '#d9c58a'; ctx.stroke();
+  ctx.restore();
+
+  // special meter
+  const info = SPECIALS.find(s => s.key === f.hero.special);
+  const ready = info ? clamp(1 - f.cd / info.cd, 0, 1) : 1;
+  ctx.fillStyle = 'rgba(0,0,0,0.6)'; ctx.fillRect(x, y + h + 8, 170, 8);
+  ctx.fillStyle = ready >= 1 ? L.glow : L.mainDk; ctx.fillRect(x, y + h + 8, 170 * ready, 8);
+
+  // portrait medallion (head close-up)
+  ctx.save();
+  ctx.beginPath(); ctx.arc(40, 40, 32, 0, TAU);
+  ctx.fillStyle = L.clothDk; ctx.fill(); ctx.clip();
+  ctx.translate(30, 186); ctx.scale(1.3, 1.3);
+  drawBody(ctx, f.hero, POSES.ready, 0.4);
+  ctx.restore();
+  ctx.beginPath(); ctx.arc(40, 40, 32, 0, TAU);
+  ctx.lineWidth = 4; ctx.strokeStyle = L.mainLt; ctx.stroke();
+  ctx.restore();
+
+  // text is drawn unmirrored
+  const tx = left ? 84 : STAGE_W - 84;
   ctx.textAlign = left ? 'left' : 'right';
-  ctx.fillText(f.hero.name + (you ? '  (VOCÊ)' : ''), left ? x : x + w, y - 8);
+  ctx.lineJoin = 'round';
+  const label = (text, px, py, font, color) => {
+    ctx.font = font; ctx.lineWidth = 4; ctx.strokeStyle = '#000';
+    ctx.strokeText(text, px, py); ctx.fillStyle = color; ctx.fillText(text, px, py);
+  };
+  label(f.hero.name.toUpperCase() + (you ? '  (VOCÊ)' : ''), tx, 18, '900 15px Impact, sans-serif', '#fff');
+  label(`✦ ${info ? info.name : ''}`, tx, 80, '700 13px sans-serif', ready >= 1 ? L.glow : '#9aa2c9');
 
   for (let k = 0; k < ROUNDS_TO_WIN; k++) {
-    ctx.beginPath();
-    ctx.arc(left ? x + 10 + k * 20 : x + w - 10 - k * 20, y + h + 12, 6, 0, TAU);
-    ctx.fillStyle = wins > k ? '#ffe066' : 'rgba(255,255,255,0.2)';
-    ctx.fill();
+    const cx = left ? 402 - k * 24 : STAGE_W - 402 + k * 24;
+    ctx.beginPath(); ctx.arc(cx, 68, 8, 0, TAU);
+    ctx.fillStyle = wins > k ? '#ffcf3a' : 'rgba(0,0,0,0.55)'; ctx.fill();
+    ctx.lineWidth = 2; ctx.strokeStyle = '#d9c58a'; ctx.stroke();
   }
-  // special cooldown strip
-  const info = SPECIALS.find(s => s.key === f.hero.special);
-  const ready = info ? 1 - f.cd / info.cd : 1;
-  ctx.fillStyle = 'rgba(255,255,255,0.12)';
-  ctx.fillRect(left ? x : x + w - 180, y + h + 22, 180, 5);
-  ctx.fillStyle = `hsl(${f.hero.syn.hue},80%,60%)`;
-  ctx.fillRect(left ? x : x + w - 180, y + h + 22, 180 * clamp(ready, 0, 1), 5);
-  ctx.font = '12px sans-serif';
-  ctx.fillStyle = '#cfd6ff';
-  ctx.fillText(`✦ ${info ? info.name : ''}`, left ? x : x + w, y + h + 40);
 }
 
 function drawHUD(ctx, m, localIdx, t) {
-  if (!m || !m.fighters) return;
   const [a, b] = m.fighters;
-  drawBar(ctx, a, true, localIdx === 0, m.scores[0]);
-  drawBar(ctx, b, false, localIdx === 1, m.scores[1]);
+  drawBar(ctx, a, 0, localIdx === 0, m.scores[0]);
+  drawBar(ctx, b, 1, localIdx === 1, m.scores[1]);
 
+  ctx.beginPath();
+  ctx.moveTo(480, 10); ctx.lineTo(516, 28); ctx.lineTo(516, 58); ctx.lineTo(480, 76); ctx.lineTo(444, 58); ctx.lineTo(444, 28);
+  ctx.closePath();
+  ctx.fillStyle = 'rgba(10,6,14,0.85)'; ctx.fill();
+  ctx.lineWidth = 3; ctx.strokeStyle = '#d9c58a'; ctx.stroke();
   ctx.textAlign = 'center';
-  ctx.fillStyle = '#ffffff';
-  ctx.font = '700 36px sans-serif';
-  ctx.fillText(String(Math.max(0, Math.ceil(m.timer / 60))), STAGE_W / 2, 56);
+  ctx.font = '900 32px Impact, sans-serif';
+  ctx.fillStyle = m.timer < 600 ? '#ff6a5a' : '#fff';
+  ctx.fillText(String(Math.max(0, Math.ceil(m.timer / 60))), 480, 55);
 
-  for (const f of m.fighters) {
-    if (f.combo > 1) {
-      ctx.fillStyle = `hsl(${f.hero.syn.hue},95%,70%)`;
-      ctx.font = '900 26px sans-serif';
-      ctx.fillText(`${f.combo} GOLPES`, f.x, f.y - FIGHTER_H - 24 + Math.sin(t * 8) * 2);
-    }
-  }
+  m.fighters.forEach((f, i) => {
+    if (f.combo < 2) return;
+    const x = i === 0 ? 110 : STAGE_W - 110;
+    ctx.save();
+    ctx.translate(x, 160);
+    ctx.rotate(i === 0 ? -0.1 : 0.1);
+    const s = 1 + Math.sin(t * 14) * 0.05;
+    ctx.scale(s, s);
+    ctx.font = '900 46px Impact, sans-serif';
+    ctx.lineWidth = 6; ctx.strokeStyle = '#000';
+    ctx.strokeText(`${f.combo} GOLPES!`, 0, 0);
+    ctx.fillStyle = looksOf(f.hero).glow;
+    ctx.fillText(`${f.combo} GOLPES!`, 0, 0);
+    ctx.restore();
+  });
+}
+
+/* The whole fight frame. view = { match, localIdx, fx, impacts, shake } */
+function drawFight(ctx, view, t) {
+  const m = view.match;
+  updateCamera(m.fighters);
+  ctx.save();
+  if (view.shake > 0.3) ctx.translate((Math.random() * 2 - 1) * view.shake, (Math.random() * 2 - 1) * view.shake);
+  ctx.fillStyle = '#000';
+  ctx.fillRect(-20, -20, STAGE_W + 40, STAGE_H + 40);
+  applyCamera(ctx);
+  drawStage(ctx, m.seed, t);
+  const winner = m.phase === 'end' ? m.roundWinners[m.roundWinners.length - 1] : -1;
+  // the attacker is drawn on top
+  const order = m.fighters[0].state === 'attack' ? [1, 0] : [0, 1];
+  for (const i of order) drawFighter(ctx, m.fighters[i], t, i === winner && m.t > 30);
+  for (const p of m.projs) drawProj(ctx, p, t);
+  view.fx.draw(ctx);
+  drawImpacts(ctx, view.impacts);
+  ctx.restore();
+  drawHUD(ctx, m, view.localIdx, t);
+}
+
+/* Animated face-off shown on the main menu. */
+function drawMenuArt(canvas, heroes, t) {
+  const ctx = canvas.getContext('2d');
+  const w = canvas.width, h = canvas.height;
+  ctx.clearRect(0, 0, w, h);
+  heroes.forEach((hero, i) => {
+    const L = looksOf(hero);
+    const x = i === 0 ? w * 0.3 : w * 0.7;
+    const g = ctx.createRadialGradient(x, h * 0.6, 10, x, h * 0.6, 170);
+    g.addColorStop(0, `hsla(${L.hue},90%,55%,0.45)`);
+    g.addColorStop(1, 'rgba(0,0,0,0)');
+    ctx.fillStyle = g;
+    ctx.fillRect(x - 180, 0, 360, h);
+    const pose = clonePose(POSES.guard);
+    const bob = Math.sin(t * 5 + i * 2) * 2.5;
+    for (const k of ['chest', 'head', 'fh', 'bh']) pose[k][1] += bob;
+    ctx.save();
+    ctx.translate(x, h - 16);
+    ctx.fillStyle = 'rgba(0,0,0,0.5)';
+    ctx.beginPath(); ctx.ellipse(0, 3, 70, 10, 0, 0, TAU); ctx.fill();
+    ctx.scale(i === 0 ? 1.6 : -1.6, 1.6);
+    drawBody(ctx, hero, pose, t);
+    ctx.restore();
+  });
+  ctx.textAlign = 'center';
+  ctx.font = '900 italic 76px Impact, sans-serif';
+  ctx.lineWidth = 8; ctx.strokeStyle = '#000'; ctx.lineJoin = 'round';
+  ctx.strokeText('VS', w / 2, h * 0.6);
+  ctx.fillStyle = '#ffcf3a';
+  ctx.fillText('VS', w / 2, h * 0.6);
 }

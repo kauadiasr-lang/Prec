@@ -73,3 +73,21 @@ label { display: grid; gap: 4px; font-size: 13px; color: var(--mute); }
 .help b { color: var(--gold); }
 
 @media (max-width: 760px) { .cols { grid-template-columns: 1fr; } }
+
+/* arcade fighter look */
+h1, h2, button.big, #announce { font-family: Impact, "Arial Narrow Bold", "Anton", system-ui, sans-serif; }
+h1 { font-style: italic; color: #fff; text-shadow: 0 4px 0 #7a1020, 0 0 30px rgba(255,80,40,.6); }
+body { background: radial-gradient(circle at 50% -10%, #4a1020, #12060c 55%, #05040a 85%); }
+#menu-art { display: block; width: min(900px, 100%); height: auto; margin: 8px auto 0; }
+.menu { margin: 16px auto; grid-template-columns: 1fr 1fr; max-width: 720px; }
+.menu .ghost { grid-column: 1 / -1; justify-self: center; }
+button.big { background: linear-gradient(180deg, #b8202e, #5a0c18); border: 2px solid #d9c58a; font-size: 20px; }
+button.big:hover:not(:disabled) { background: linear-gradient(180deg, #e0303c, #7a1020); box-shadow: 0 0 22px rgba(255,60,60,.55); }
+.portrait { width: 100%; height: auto; border-radius: 8px; background: linear-gradient(180deg, #05040a, #1a1224); border: 1px solid rgba(217,197,138,.4); }
+.card { border-width: 2px; }
+.roster { grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); }
+#candidate .card { max-width: 340px; margin: 10px auto; }
+.stage-wrap { border: 3px solid #d9c58a; box-shadow: 0 0 50px rgba(255,60,40,.3); }
+#announce { font-style: italic; color: #ffcf3a; -webkit-text-stroke: 3px #3a0008; text-shadow: 0 6px 0 #8a1020, 0 0 40px rgba(255,90,30,.9); }
+@media (max-width: 760px) { .menu { grid-template-columns: 1fr; } }
+.opp label { display: flex; align-items: center; gap: 8px; cursor: pointer; }

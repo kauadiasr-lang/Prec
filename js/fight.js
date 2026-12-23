@@ -7,7 +7,7 @@
    ============================================================ */
 
 const STAGE_W = 960, STAGE_H = 540, GROUND = 430;
-const FIGHTER_W = 46, FIGHTER_H = 118;
+const FIGHTER_W = 56, FIGHTER_H = 118;
 const GRAVITY = 0.62;
 const INTRO_FRAMES = 110, END_FRAMES = 150, ROUND_FRAMES = 3600, ROUNDS_TO_WIN = 2;
 
