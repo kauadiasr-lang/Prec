@@ -1,91 +1,98 @@
-# BLADE // REBORN
+# PREC // Duelo Procedural
 
-A procedural 2D fighting roguelite that runs in any modern browser. Pure HTML5, CSS and JavaScript: Canvas 2D for rendering and WebAudio for every sound. No frameworks, no external assets, no build step.
+Duelo 1x1 estilo Mortal Kombat em HTML5, CSS e JavaScript puro (Canvas 2D e WebAudio). Sem frameworks, sem assets externos, sem build. Basta abrir `index.html` no navegador.
 
-**To play:** open `index.html` in a browser. That's it.
+## Modos
 
-## Controls
+**Modo Fixo**
+- Você começa com 1000 moedas.
+- Sortear um soldado custa 200. Cada soldado vem com todas as características sorteadas.
+- Seu time guarda até 3 soldados. Para manter um novo com o time cheio, apague um antes (apagar não devolve moedas).
+- Antes de cada partida você escolhe um soldado do time.
+- Vitória paga 150 moedas; derrota ou empate, 50.
 
-| Key | Action |
+**Modo Sorte**
+- A cada rodada são sorteados dois heróis novos, um para cada lado.
+- Nenhum herói se repete dentro da mesma partida (nome e cor são únicos).
+- Não gera moedas.
+
+Os dois modos são melhor de três rounds. Vence quem zerar a vida do rival, ou quem tiver mais vida quando o tempo acabar (60 s).
+
+## Adversário
+
+- **Robô:** a CPU luta contra você. No Modo Fixo o robô também recebe um herói sorteado, único em relação ao seu.
+- **Código:** jogo entre dois computadores, sem servidor.
+  1. O **anfitrião** escolhe o modo, clica em *Gerar meu código* e envia o código ao amigo.
+  2. O **convidado** cola o código, clica em *Gerar resposta* e devolve a resposta.
+  3. O anfitrião cola a resposta e clica em *Conectar*.
+  - A luta usa *lockstep*: cada lado simula a mesma partida a partir dos mesmos dados e das entradas trocadas, então o resultado é idêntico nos dois lados.
+  - Os códigos contêm endereços de rede. Compartilhe só com quem você vai jogar.
+  - A conexão usa o servidor STUN público do Google para descobrir endereços. Em redes com NAT muito restritivo a conexão pode falhar, porque o jogo não tem servidor TURN.
+
+## Controles
+
+| Tecla | Ação |
 | --- | --- |
-| A / D | Move |
-| W / Space | Jump (double jump with *Skydancer*) |
-| S (on a platform) | Drop through one-way platform |
-| Shift | Dash (i-frames, cancels attacks) |
-| L | Dodge roll (long i-frames) |
-| J | Light attack (chains into combos; running attack while sprinting; counter after a perfect block; air attack in the air) |
-| K | Heavy attack. Hold to **charge**. W+K = launcher. S+K in the air = ground slam |
-| I (hold) | Block. Block at the last instant for a **PERFECT BLOCK**, then press J to **COUNTER** |
-| F | **Execute** a staggered or frozen foe below 18% HP |
-| E | Elemental skill (costs mana) |
-| R | Ultimate (fill the gauge with hits) |
-| Tab | Inventory / equipment |
-| T | Skill tree |
-| Esc | Pause |
+| A / D | Mover |
+| W | Pular |
+| S | Agachar (no chão) |
+| I | Bloquear (agachado bloqueia golpes baixos) |
+| J | Soco leve (no ar: chute aéreo) |
+| K | Golpe forte (agachado + K: rasteira) |
+| S + J | Chute baixo |
+| L | Especial do herói |
+| Esc | Pausar (só contra robô) |
 
-Inventory: click an item to equip it, or drag it onto a slot. Drag an equipped item to the grid to unequip. Search, filter, sort, and salvage commons for souls.
+Setas também funcionam para mover e agachar.
 
-## Systems
+## Sinestesia
 
-- **Combat:** light, heavy, charged, running, launcher, air, air-heavy, slam, counter and execute moves. Hitstop, camera shake, flash and zoom on impact.
-- **Combo ranks:** C → B → A → S → SS → SSS. Ending a combo pays out XP and souls scaled by rank.
-- **Weapons:** 15 procedurally named classes (sword to bow to staff to gun), each with its own combo string. Stats, element and passive roll per item.
-- **Armor:** 11 slots (helmet, chest, gloves, boots, cape, belt, shoulders, two rings, amulet, artifact). Six armor sets with 2- and 4-piece bonuses. Armor loses durability when hit. At zero it stays equipped but its stats are halved.
-- **Rarity:** 8 tiers from Common to Divine. Higher tiers roll stronger stats and more passives. Luck shifts the odds.
-- **Elements:** 10 elements. Hits leave marks (burn, chill, shock, wet, poison, curse, radiance) that react with later hits, for example *Electrocute*, *Firestorm*, *Deep Freeze*, *Shatter*.
-- **Status effects:** 15 (burn, chill, freeze, shock, bleed, poison, curse, slow, blind, silence, weakness, armour break, stun, and more).
-- **Enemies:** 11 archetypes with their own AI: knights that block, rogues and assassins that dodge and teleport, archers and mages that keep their distance, a necromancer that summons, a juggernaut, a dire beast that lunges, a golem that slams, spirits, and gargoyles that dive.
-- **Elites** appear on wave 2 and in random waves. They are tougher and drop more loot.
-- **Guardians:** each arena ends with a multi-phase boss. Phases change at 65% and 32% HP, with new attacks and a new element.
-- **Arenas:** 7 procedural themes (parallax backdrops, different layouts and platforms). Modifiers include Storm (lightning strikes), Blood Moon, Low Gravity, and Hasted Foes.
-- **Skill tree:** three paths (Power, Agility, Arcane) with 12 nodes, bought with skill points from levelling.
-- **Soul Forge (meta):** souls persist through death. Five permanent upgrades: Might, Vitality, Fortune, Greed, Endurance.
-- **Achievements:** 8, tracked across runs.
-- **Audio:** all sound effects and the combat music loop are synthesised live with WebAudio. Music and master volume are in Settings.
+Cada herói tem uma assinatura: **cor** (matiz), **timbre** (onda do som), **escala** musical e **formato** de partícula. Golpes, o especial e os projéteis dele brilham e soam com essa assinatura, então dá para reconhecer um lutador pelo som e pela cor antes de ver a barra de vida.
+
+## Heróis
+
+- **Atributos sorteados:** vida, velocidade, pulo, dano, alcance, peso e velocidade de ataque.
+- **Especial** (um por herói): Orbe, Investida, Escudo, Dreno, Abalo ou Salto Sombrio.
+- **Passiva** (uma por herói): Regeneração, Espinhos, Fúria ou Pés leves.
+- **Raridade:** Comum a Lendário, calculada pelo quanto os atributos ficam acima da faixa base.
+
+## Estrutura
+
+```
+index.html         Telas e marcação
+style.css          Tema e cartões de herói
+js/core.js         Input, partículas e motor de áudio (WebAudio)
+js/heroes.js       Geração de heróis, RNG com semente e validação
+js/fight.js        Simulação determinística da luta (sem Math.random, relógio ou trigonometria no passo)
+js/render.js       Cenário, lutadores, projéteis e HUD (só visual)
+js/bot.js          CPU local (só gera entradas)
+js/net.js          Conexão P2P com códigos copiar-e-colar e buffers do lockstep
+js/game.js         Telas, economia, saves, fluxo das partidas e loop principal
+tests/sim-check.js Testes de determinismo e de regras
+```
+
+Ordem de carregamento: `core.js`, `heroes.js`, `fight.js`, `render.js`, `bot.js`, `net.js`, `game.js`.
 
 ## Saves
 
-Everything is stored in `localStorage`:
+Tudo fica no `localStorage`, na chave `prec_fighters_v1`: moedas, time, soldado sorteado e aguardando decisão, nomes já usados e estatísticas. Dados carregados são validados; um save ilegível é copiado para `prec_fighters_v1_corrupt` e o jogo começa com o padrão.
 
-| Key | Contents |
-| --- | --- |
-| `blade_reborn_v1` | Meta progress: souls, forge upgrades, settings, achievements, lifetime stats |
-| `blade_reborn_run_v1` | The current run (seed, depth, level, equipment, inventory, HP). Autosaved every 8 seconds and on every meaningful change |
-| `blade_reborn_v1_corrupt` | Backup of an unreadable meta save, kept so it can be recovered |
+O save antigo do roguelite (`blade_reborn_*`) não é usado mais.
 
-On load, every saved item is validated: unknown classes, slots or elements are rejected, numbers are clamped, and duplicate IDs are dropped. A hand-edited or damaged save can't create broken gear or duplicate items. A run save that can't be parsed is discarded, and the game starts a fresh run.
-
-## Structure
+## Testes
 
 ```
-index.html        Screens and HUD markup
-style.css         All styling (menus, HUD, inventory, skill tree, tooltips)
-script.js         Game orchestrator: run lifecycle, arenas, waves, rewards,
-                  combo, achievements, save system, rendering and main loop
-js/core.js        RNG (seeded), input, camera, particle pool, floating text
-                  pool, procedural WebAudio engine
-js/items.js       Elements, reactions, status effects, rarities, weapon
-                  classes, armor slots and sets, item generation and validation
-js/entities.js    Entity base, Player (state machine, combat, stats),
-                  Enemy archetypes and AI, Boss, pooled Projectile
-js/ui.js          HUD, inventory (drag and drop, compare, sort, filter),
-                  skill tree, Soul Forge, tooltips, minimap
-assets/           Empty. Everything is generated in code.
+node tests/sim-check.js
 ```
 
-Script load order is `core.js`, `items.js`, `entities.js`, `ui.js`, `script.js`. Each file is a classic script that shares the global scope, so there are no module imports.
+Verifica que duas simulações com a mesma semente e as mesmas entradas são idênticas (condição do modo online), que o modo sorte gera heróis únicos e iguais nos dois lados, que as partidas terminam e que dados de herói inválidos são rejeitados.
 
-## Performance notes
+Os testes de navegador (sorteio, partida contra robô, conexão por código e sincronização) foram rodados com Playwright e Chromium, mas não estão no repositório.
 
-- Particles, floating text and projectiles come from fixed-size pools. Nothing is allocated per frame in the hot path.
-- Bloom runs on a quarter-resolution copy of the frame.
-- Enemies are capped (24 alive) and off-screen enemies are pulled back in, so the arena can't softlock.
-- The loop uses delta time, capped at 50 ms per frame. Pausing on tab switch avoids large jumps.
+## Limitações
 
-## Known limits
-
-- No unlock codex for items yet. Items are generated and kept only per run.
-- Balance is a first pass. Enemy and boss numbers are tuned by formula and have not been playtested for difficulty.
-- Audio is synthesised, so it is functional rather than rich.
-- Tested headlessly in Chromium (boot, full fuzzed play sessions, boss phases and kill, save/restore, corrupt-save recovery). Layout and feel were not reviewed by eye on different screen sizes or on touch devices. Touch input is not supported.
-- Keyboard only. Remapping keys isn't implemented.
+- Balanceamento é uma primeira aproximação e não foi testado com jogadores.
+- O áudio é sintetizado; funciona, mas é simples.
+- Testado em Chromium. Não há suporte a toque; o jogo usa teclado.
+- Online depende de a conexão direta entre os dois computadores funcionar (sem TURN).
+- Não há como desfazer o apagar soldado nem o descarte de um sorteio, que custam as moedas gastas.

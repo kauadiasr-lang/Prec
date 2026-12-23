@@ -1,193 +1,144 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="pt-BR">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>BLADE // REBORN — Procedural Fighting Roguelite</title>
+<title>PREC // Duelo Procedural</title>
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
-<div id="game-container">
-  <canvas id="game"></canvas>
+<div id="app">
 
-  <!-- ============ HUD ============ -->
-  <div id="hud" class="hidden">
-    <div id="hud-left">
-      <div id="portrait"><span id="portrait-lvl">1</span></div>
-      <div id="bars">
-        <div class="bar hp-bar"><div id="hp-fill" class="fill"></div><div id="hp-ghost" class="ghost"></div><span id="hp-text" class="bar-text"></span></div>
-        <div class="bar st-bar"><div id="st-fill" class="fill"></div></div>
-        <div class="bar mp-bar"><div id="mp-fill" class="fill"></div></div>
-        <div class="bar xp-bar"><div id="xp-fill" class="fill"></div></div>
+  <!-- ============ MENU ============ -->
+  <section id="v-menu" class="screen active">
+    <h1>PREC <em>// Duelo Procedural</em></h1>
+    <p class="tag">Cada luta nasce de um sorteio. Escolha seu caminho.</p>
+    <div class="menu">
+      <button id="btn-fixed" class="big">MODO FIXO <small>Monte um time de até 3 soldados</small></button>
+      <button id="btn-random" class="big">MODO SORTE <small>Dois heróis novos a cada rodada</small></button>
+      <button id="btn-help" class="ghost">Como jogar</button>
+    </div>
+  </section>
+
+  <!-- ============ FIXED HUB ============ -->
+  <section id="v-fixed" class="screen">
+    <header class="bar">
+      <button class="ghost" data-go="menu">← Menu</button>
+      <h2>Modo Fixo</h2>
+      <span class="coins">◎ <b id="coins">0</b> moedas</span>
+    </header>
+    <div class="cols">
+      <div>
+        <h3>Seu time (<span id="roster-count">0</span>/3)</h3>
+        <div id="roster" class="roster"></div>
       </div>
-      <div id="buffs"></div>
+      <div>
+        <h3>Recrutar</h3>
+        <button id="btn-roll">Sortear soldado — 200 moedas</button>
+        <div id="candidate"></div>
+      </div>
     </div>
-    <div id="hud-top">
-      <div id="wave-label"></div>
-      <div id="souls-label">☄ <span id="souls-count">0</span></div>
-    </div>
-    <div id="boss-bar-wrap" class="hidden">
-      <div id="boss-name"></div>
-      <div class="bar boss-bar"><div id="boss-fill" class="fill"></div><div id="boss-ghost" class="ghost"></div></div>
-      <div id="boss-phase"></div>
-    </div>
-    <div id="combo-wrap" class="hidden">
-      <div id="combo-rank">C</div>
-      <div id="combo-count">0 HITS</div>
-      <div id="combo-dmg"></div>
-      <div id="combo-timer"><div id="combo-timer-fill"></div></div>
-    </div>
-    <div id="skill-icons">
-      <div class="skill-icon" id="sk-dash"><span class="sk-key">SHIFT</span><div class="cd-overlay"></div><span class="sk-glyph">⤳</span></div>
-      <div class="skill-icon" id="sk-roll"><span class="sk-key">L</span><div class="cd-overlay"></div><span class="sk-glyph">↻</span></div>
-      <div class="skill-icon" id="sk-skill"><span class="sk-key">E</span><div class="cd-overlay"></div><span class="sk-glyph">✦</span></div>
-      <div class="skill-icon ult" id="sk-ult"><span class="sk-key">R</span><div class="cd-overlay"></div><span class="sk-glyph">☢</span><div class="ult-fill"></div></div>
-    </div>
-    <canvas id="minimap" width="180" height="54"></canvas>
-    <div id="loot-log"></div>
-    <div id="weapon-hud"><div id="weapon-hud-icon"></div><div id="weapon-hud-name"></div></div>
-  </div>
+    <div class="actions"><button id="btn-setup-fixed" class="big">LUTAR →</button></div>
+  </section>
 
-  <!-- ============ MAIN MENU ============ -->
-  <div id="menu-screen" class="screen">
-    <div class="menu-bg-fx"></div>
-    <h1 class="game-title"><span>BLADE</span><em>// REBORN</em></h1>
-    <p class="tagline">Every arena. Every weapon. Every foe. Forged anew.</p>
-    <div class="menu-buttons">
-      <button id="btn-play" class="menu-btn primary">⚔ ENTER THE ARENA</button>
-      <button id="btn-meta" class="menu-btn">☄ SOUL FORGE <span id="menu-souls"></span></button>
-      <button id="btn-help" class="menu-btn">✧ HOW TO FIGHT</button>
-      <button id="btn-settings" class="menu-btn">⚙ SETTINGS</button>
-    </div>
-    <div id="menu-stats"></div>
-  </div>
+  <!-- ============ MATCH SETUP ============ -->
+  <section id="v-setup" class="screen">
+    <header class="bar">
+      <button class="ghost" data-go="setup-back">← Voltar</button>
+      <h2 id="setup-title"></h2>
+    </header>
+    <div id="setup-roster" class="picker"></div>
+    <fieldset class="opp">
+      <legend>Adversário</legend>
+      <label><input type="radio" name="opp" value="robot" checked> Robô</label>
+      <label><input type="radio" name="opp" value="code"> Código (jogar com um amigo)</label>
+    </fieldset>
+    <p id="setup-msg" class="hint"></p>
+    <div class="actions"><button id="btn-start" class="big">COMEÇAR</button></div>
+  </section>
 
-  <!-- ============ PAUSE ============ -->
-  <div id="pause-screen" class="screen hidden">
-    <h2 class="screen-title">PAUSED</h2>
-    <div class="menu-buttons">
-      <button id="btn-resume" class="menu-btn primary">RESUME</button>
-      <button id="btn-pause-inv" class="menu-btn">INVENTORY [TAB]</button>
-      <button id="btn-pause-skills" class="menu-btn">SKILL TREE [T]</button>
-      <button id="btn-pause-settings" class="menu-btn">SETTINGS</button>
-      <button id="btn-abandon" class="menu-btn danger">ABANDON RUN</button>
+  <!-- ============ CODE LOBBY ============ -->
+  <section id="v-lobby" class="screen">
+    <header class="bar">
+      <button class="ghost" id="btn-lobby-back">← Voltar</button>
+      <h2>Partida por código</h2>
+    </header>
+    <p id="lobby-status" class="hint"></p>
+    <div id="lobby-roster-box">
+      <h3>Seu soldado</h3>
+      <div id="lobby-roster" class="picker"></div>
     </div>
-  </div>
+    <div class="cols">
+      <div class="box">
+        <h3>Criar partida (anfitrião)</h3>
+        <button id="btn-host">Gerar meu código</button>
+        <label>Seu código<textarea id="host-code" readonly rows="5"></textarea></label>
+        <label>Cole a resposta do amigo<textarea id="host-answer" rows="5"></textarea></label>
+        <button id="btn-host-connect">Conectar</button>
+      </div>
+      <div class="box">
+        <h3>Entrar em partida (convidado)</h3>
+        <label>Cole o código do anfitrião<textarea id="guest-offer" rows="5"></textarea></label>
+        <button id="btn-guest-join">Gerar resposta</button>
+        <label>Envie esta resposta ao anfitrião<textarea id="guest-answer" readonly rows="5"></textarea></label>
+      </div>
+    </div>
+  </section>
 
-  <!-- ============ SETTINGS ============ -->
-  <div id="settings-screen" class="screen hidden">
-    <h2 class="screen-title">SETTINGS</h2>
-    <div class="settings-grid">
-      <label>Master Volume <input type="range" id="set-master" min="0" max="100" value="70"></label>
-      <label>Music Volume <input type="range" id="set-music" min="0" max="100" value="45"></label>
-      <label>Screen Shake <input type="checkbox" id="set-shake" checked></label>
-      <label>Damage Numbers <input type="checkbox" id="set-dmgnum" checked></label>
+  <!-- ============ FIGHT ============ -->
+  <section id="v-fight" class="screen">
+    <div class="stage-wrap">
+      <canvas id="stage" width="960" height="540"></canvas>
+      <div id="announce"></div>
+      <div id="pause" class="hidden">
+        <p>PAUSA</p>
+        <button id="btn-resume">Continuar</button>
+        <button id="btn-quit" class="danger">Desistir</button>
+      </div>
     </div>
-    <div class="menu-buttons"><button id="btn-settings-back" class="menu-btn">BACK</button></div>
-  </div>
+    <p class="hint">A/D mover · W pular · S agachar · I bloquear · J leve · K forte · L especial · Esc pausar (contra robô)</p>
+  </section>
+
+  <!-- ============ RESULT ============ -->
+  <section id="v-result" class="screen">
+    <h1 id="result-title"></h1>
+    <p id="result-score"></p>
+    <p id="result-reward" class="hint"></p>
+    <div class="actions">
+      <button id="btn-again" class="big">JOGAR DE NOVO</button>
+      <button id="btn-menu" class="ghost">Menu</button>
+    </div>
+  </section>
 
   <!-- ============ HELP ============ -->
-  <div id="help-screen" class="screen hidden">
-    <h2 class="screen-title">HOW TO FIGHT</h2>
-    <div class="help-cols">
-      <div class="help-col">
-        <h3>MOVEMENT</h3>
-        <p><b>A / D</b> — Move &nbsp; <b>W / Space</b> — Jump</p>
-        <p><b>Shift</b> — Dash (i-frames, cancels attacks)</p>
-        <p><b>L</b> — Dodge Roll (long i-frames)</p>
-        <h3>OFFENSE</h3>
-        <p><b>J</b> — Light Attack (chain combos)</p>
-        <p><b>K</b> — Heavy Attack (hold to CHARGE)</p>
-        <p><b>W + K</b> — Launcher &nbsp; <b>S + K</b> (air) — Ground Slam</p>
-        <p><b>J</b> while sprinting — Running Attack</p>
-        <p><b>J/K</b> in air — Air Attacks</p>
-        <p><b>F</b> — EXECUTE staggered, weakened foes</p>
-      </div>
-      <div class="help-col">
-        <h3>DEFENSE</h3>
-        <p><b>I (hold)</b> — Block. Block at the last instant for a <b>PERFECT BLOCK</b>, then press <b>J</b> to COUNTER.</p>
-        <h3>POWERS</h3>
-        <p><b>E</b> — Elemental Skill (mana)</p>
-        <p><b>R</b> — Ultimate (fill the gauge with combos)</p>
-        <h3>COMBO EXAMPLES</h3>
-        <p>J → J → K &nbsp;|&nbsp; K → Shift → air J</p>
-        <p>W+K → jump → J → S+K</p>
-        <p>Perfect Block → J (counter) → K</p>
-        <p class="hint">Timing beats mashing. Higher combo ranks (C→SSS) multiply your rewards.</p>
-      </div>
+  <section id="v-help" class="screen">
+    <header class="bar">
+      <button class="ghost" data-go="menu">← Menu</button>
+      <h2>Como jogar</h2>
+    </header>
+    <div class="help">
+      <h3>Modos</h3>
+      <p><b>Modo Fixo:</b> você começa com 1000 moedas. Sortear um soldado custa 200. Seu time guarda até 3 soldados; para trocar, apague um. Antes de cada partida escolha um soldado.</p>
+      <p><b>Modo Sorte:</b> a cada rodada são sorteados dois heróis novos, um para cada lado. Nenhum herói se repete na mesma partida.</p>
+      <h3>Adversário</h3>
+      <p><b>Robô:</b> a CPU luta contra você. <b>Código:</b> um anfitrião gera um código, o convidado cola e devolve a resposta; a luta acontece entre os dois computadores, sem servidor. Os códigos contêm endereços de rede: compartilhe só com quem você vai jogar.</p>
+      <h3>Controles</h3>
+      <p>A/D mover · W pular · S agachar · I bloquear (agachado bloqueia golpes baixos) · J soco leve · K golpe forte · L especial · S+J chute baixo · S+K rasteira · no ar, J/K chute aéreo.</p>
+      <h3>Sinestesia</h3>
+      <p>Cada herói tem uma cor, um timbre, uma escala e um formato de partícula. Os golpes e o especial dele soam e brilham com essa assinatura.</p>
+      <h3>Vencendo</h3>
+      <p>Melhor de três rounds. Vence quem zerar a vida do rival ou tiver mais vida quando o tempo acabar.</p>
     </div>
-    <div class="menu-buttons"><button id="btn-help-back" class="menu-btn">BACK</button></div>
-  </div>
+  </section>
 
-  <!-- ============ SOUL FORGE (META) ============ -->
-  <div id="meta-screen" class="screen hidden">
-    <h2 class="screen-title">SOUL FORGE</h2>
-    <p class="sub">Permanent upgrades. Souls persist through death. &nbsp;☄ <span id="meta-souls">0</span></p>
-    <div id="meta-grid"></div>
-    <div class="menu-buttons"><button id="btn-meta-back" class="menu-btn">BACK</button></div>
-  </div>
-
-  <!-- ============ INVENTORY ============ -->
-  <div id="inventory-screen" class="screen hidden">
-    <h2 class="screen-title">EQUIPMENT</h2>
-    <div id="inv-layout">
-      <div id="equip-panel">
-        <div id="paperdoll"></div>
-        <div id="equip-slots"></div>
-        <div id="player-stats"></div>
-      </div>
-      <div id="inv-panel">
-        <div id="inv-toolbar">
-          <input type="text" id="inv-search" placeholder="Search...">
-          <select id="inv-filter">
-            <option value="all">All</option><option value="weapon">Weapons</option><option value="armor">Armor</option>
-          </select>
-          <button id="inv-sort-rarity" class="tool-btn">Sort: Rarity</button>
-          <button id="inv-sort-power" class="tool-btn">Sort: Power</button>
-          <button id="inv-salvage" class="tool-btn danger">Salvage Commons</button>
-        </div>
-        <div id="inv-grid"></div>
-      </div>
-    </div>
-    <div class="menu-buttons"><button id="btn-inv-back" class="menu-btn">CLOSE [TAB]</button></div>
-  </div>
-
-  <!-- ============ SKILL TREE ============ -->
-  <div id="skilltree-screen" class="screen hidden">
-    <h2 class="screen-title">SKILL TREE</h2>
-    <p class="sub">Skill points: <span id="sp-count">0</span></p>
-    <div id="skilltree-grid"></div>
-    <div class="menu-buttons"><button id="btn-skills-back" class="menu-btn">CLOSE [T]</button></div>
-  </div>
-
-  <!-- ============ DEATH ============ -->
-  <div id="death-screen" class="screen hidden">
-    <h2 class="screen-title death">YOU DIED</h2>
-    <div id="death-stats"></div>
-    <div class="menu-buttons">
-      <button id="btn-death-retry" class="menu-btn primary">RISE AGAIN</button>
-      <button id="btn-death-menu" class="menu-btn">MAIN MENU</button>
-    </div>
-  </div>
-
-  <!-- ============ VICTORY ============ -->
-  <div id="victory-screen" class="screen hidden">
-    <h2 class="screen-title victory">ARENA CONQUERED</h2>
-    <div id="victory-stats"></div>
-    <div class="menu-buttons">
-      <button id="btn-victory-next" class="menu-btn primary">DESCEND DEEPER ↓</button>
-      <button id="btn-victory-menu" class="menu-btn">MAIN MENU</button>
-    </div>
-  </div>
-
-  <div id="tooltip" class="hidden"></div>
-  <div id="announce" class="hidden"></div>
 </div>
 
 <script src="js/core.js"></script>
-<script src="js/items.js"></script>
-<script src="js/entities.js"></script>
-<script src="js/ui.js"></script>
-<script src="script.js"></script>
+<script src="js/heroes.js"></script>
+<script src="js/fight.js"></script>
+<script src="js/render.js"></script>
+<script src="js/bot.js"></script>
+<script src="js/net.js"></script>
+<script src="js/game.js"></script>
 </body>
 </html>

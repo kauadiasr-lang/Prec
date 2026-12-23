@@ -1,0 +1,693 @@
+'use strict';
+/* ============================================================
+   game.js — screens, economy (Modo Fixo), saves, match flow,
+   lockstep networking glue, effects and the main loop.
+   ============================================================ */
+
+const STEP_MS = 1000 / 60;
+const SAVE_KEY = 'prec_fighters_v1';
+const START_COINS = 1000, ROLL_COST = 200, ROSTER_MAX = 3;
+const WIN_REWARD = 150, LOSS_REWARD = 50;
+const INPUT_DELAY = 3;          // frames of input latency for online play
+const STALL_LIMIT_MS = 12000;   // no packets for this long => disconnected
+const INPUT = new Input();      // from core.js
+
+const KEYMAP = [
+  [BTN.L, ['KeyA', 'ArrowLeft']],
+  [BTN.R, ['KeyD', 'ArrowRight']],
+  [BTN.U, ['KeyW', 'ArrowUp']],
+  [BTN.D, ['KeyS', 'ArrowDown']],
+  [BTN.LP, ['KeyJ']],
+  [BTN.HP, ['KeyK']],
+  [BTN.SP, ['KeyL']],
+  [BTN.BL, ['KeyI']],
+];
+
+const G = {
+  meta: null,
+  view: 'menu',
+  setupMode: 'fixed',   // 'fixed' | 'random'
+  picked: null,         // chosen soldier (fixed mode)
+  match: null,
+  localIdx: 0,
+  bot: null,
+  netMode: false,
+  net: null,
+  role: null,           // 'host' | 'guest'
+  started: false,
+  ls: null,
+  waiting: false,
+  lastRecv: 0,
+  acc: 0,
+  last: 0,
+  press: 0,
+  paused: false,
+  finishing: false,
+  disconnected: false,
+  overWinner: undefined,
+  shake: 0,
+  fx: null,
+  ctx: null,
+  canvas: null,
+};
+
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
+/* ---------------- save ---------------- */
+
+function defaultMeta() {
+  return { coins: START_COINS, roster: [], candidate: null, usedNames: [], stats: { matches: 0, wins: 0, losses: 0 } };
+}
+
+function sanitizeMeta(d) {
+  const m = defaultMeta();
+  if (!d || typeof d !== 'object') return m;
+  const c = Number(d.coins);
+  if (Number.isFinite(c) && c >= 0) m.coins = Math.floor(c);
+  if (Array.isArray(d.roster)) m.roster = d.roster.map(sanitizeHero).filter(Boolean).slice(0, ROSTER_MAX);
+  m.candidate = sanitizeHero(d.candidate);
+  if (Array.isArray(d.usedNames)) m.usedNames = d.usedNames.filter(x => typeof x === 'string').slice(-20000);
+  if (d.stats && typeof d.stats === 'object') {
+    for (const k of ['matches', 'wins', 'losses']) {
+      const v = Number(d.stats[k]);
+      if (Number.isFinite(v) && v >= 0) m.stats[k] = Math.floor(v);
+    }
+  }
+  return m;
+}
+
+function loadMeta() {
+  let raw = null;
+  try { raw = localStorage.getItem(SAVE_KEY); } catch (e) { return defaultMeta(); }
+  if (!raw) return defaultMeta();
+  try {
+    return sanitizeMeta(JSON.parse(raw));
+  } catch (e) {
+    try { localStorage.setItem(SAVE_KEY + '_corrupt', raw); } catch (_) { /* storage unavailable */ }
+    return defaultMeta();
+  }
+}
+
+function saveMeta() {
+  try { localStorage.setItem(SAVE_KEY, JSON.stringify(G.meta)); } catch (e) { /* storage unavailable */ }
+}
+
+/* ---------------- views ---------------- */
+
+function show(view) {
+  G.view = view;
+  document.querySelectorAll('.screen').forEach(s => s.classList.toggle('active', s.id === 'v-' + view));
+}
+
+function ensureAudio() {
+  AudioSys.init();
+  AudioSys.resume();
+  AudioSys.setMaster(0.6);
+  AudioSys.setMusic(0.25);
+}
+
+function heroCard(h) {
+  const s = h.stats;
+  const bar = (v, lo, hi) => `<i style="width:${Math.round(clamp((v - lo) / (hi - lo), 0, 1) * 100)}%"></i>`;
+  const sp = SPECIALS.find(x => x.key === h.special);
+  const pa = PASSIVES.find(x => x.key === h.passive);
+  return `<div class="card" style="--hue:${h.syn.hue}">
+    <div class="card-head"><b>${esc(h.name)}</b><span class="rar r${h.rarity}">${RARITY_NAMES[h.rarity]}</span></div>
+    <div class="stats">
+      <div>Vida <span>${s.hp}</span>${bar(s.hp, 85, 135)}</div>
+      <div>Velocidade <span>${s.spd}</span>${bar(s.spd, 2.4, 4.2)}</div>
+      <div>Pulo <span>${s.jump}</span>${bar(s.jump, 9, 13.5)}</div>
+      <div>Dano <span>×${s.dmg}</span>${bar(s.dmg, 0.8, 1.35)}</div>
+      <div>Alcance <span>×${s.reach}</span>${bar(s.reach, 0.9, 1.3)}</div>
+      <div>Peso <span>${s.weight}</span>${bar(s.weight, 0.8, 1.3)}</div>
+      <div>Ataque <span>×${s.aspd}</span>${bar(s.aspd, 0.85, 1.25)}</div>
+    </div>
+    <div class="special"><b>✦ ${esc(sp.name)}</b> — ${esc(sp.desc)}</div>
+    <div class="passive"><b>★ ${esc(pa.name)}</b> — ${esc(pa.desc)}</div>
+    <div class="syn"><span class="swatch"></span>Sinestesia: ${esc(synText(h))}</div>
+  </div>`;
+}
+
+function renderPicker(id) {
+  const box = $(id);
+  box.innerHTML = '';
+  if (!G.meta.roster.length) {
+    box.innerHTML = '<p class="hint">Você não tem soldados. Recrute no Modo Fixo.</p>';
+    return;
+  }
+  for (const h of G.meta.roster) {
+    const d = document.createElement('div');
+    d.className = 'pick' + (G.picked && G.picked.name === h.name ? ' sel' : '');
+    d.innerHTML = heroCard(h);
+    d.addEventListener('click', () => { G.picked = h; renderPicker(id); });
+    box.appendChild(d);
+  }
+}
+
+function renderFixed() {
+  $('coins').textContent = G.meta.coins;
+  $('roster-count').textContent = G.meta.roster.length;
+  if (G.picked && !G.meta.roster.some(h => h.name === G.picked.name)) G.picked = null;
+  const r = $('roster');
+  r.innerHTML = '';
+  for (let i = 0; i < ROSTER_MAX; i++) {
+    const h = G.meta.roster[i];
+    const div = document.createElement('div');
+    div.className = 'slot';
+    div.innerHTML = h ? `${heroCard(h)}<button class="danger" data-del="${i}">Apagar soldado</button>` : '<div class="empty">Vaga livre</div>';
+    r.appendChild(div);
+  }
+  const c = $('candidate');
+  if (G.meta.candidate) {
+    const full = G.meta.roster.length >= ROSTER_MAX;
+    c.innerHTML = `${heroCard(G.meta.candidate)}
+      <div class="row"><button id="btn-keep" ${full ? 'disabled' : ''}>Manter</button>
+      <button id="btn-discard" class="ghost">Descartar</button></div>
+      ${full ? '<p class="hint">Time cheio: apague um soldado para manter este.</p>' : ''}`;
+  } else {
+    c.innerHTML = `<p class="hint">Sorteie um soldado por ${ROLL_COST} moedas.</p>`;
+  }
+  $('btn-roll').disabled = !!G.meta.candidate || G.meta.coins < ROLL_COST;
+  $('btn-setup-fixed').disabled = G.meta.roster.length === 0;
+}
+
+function renderSetup() {
+  const fixed = G.setupMode === 'fixed';
+  $('setup-title').textContent = fixed ? 'Modo Fixo — escolha seu soldado' : 'Modo Sorte — heróis sorteados a cada rodada';
+  $('setup-roster').classList.toggle('hidden', !fixed);
+  if (fixed) renderPicker('setup-roster');
+  $('setup-msg').textContent = '';
+}
+
+/* ---------------- economy (Modo Fixo) ---------------- */
+
+function rollCandidate() {
+  if (G.meta.candidate || G.meta.coins < ROLL_COST) return;
+  const rng = new Rng((Date.now() ^ Math.floor(Math.random() * 4294967296)) >>> 0);
+  const taken = { names: new Set(G.meta.usedNames), hues: G.meta.roster.map(h => h.syn.hue) };
+  const h = makeHero(rng, taken);
+  G.meta.coins -= ROLL_COST;
+  G.meta.usedNames.push(h.name);
+  G.meta.candidate = h;
+  saveMeta();
+  renderFixed();
+}
+
+function keepCandidate() {
+  if (!G.meta.candidate || G.meta.roster.length >= ROSTER_MAX) return;
+  G.meta.roster.push(G.meta.candidate);
+  G.meta.candidate = null;
+  saveMeta();
+  renderFixed();
+}
+
+function discardCandidate() {
+  G.meta.candidate = null;
+  saveMeta();
+  renderFixed();
+}
+
+function deleteSoldier(i) {
+  const h = G.meta.roster[i];
+  if (!h || !window.confirm(`Apagar ${h.name}? Essa ação não devolve moedas.`)) return;
+  G.meta.roster.splice(i, 1);
+  saveMeta();
+  renderFixed();
+}
+
+/* ---------------- match setup ---------------- */
+
+function startLocal(mode, seed, heroes) {
+  G.netMode = false;
+  G.localIdx = 0;
+  G.net = null;
+  G.bot = new Bot(seed ^ 0x51ed, 1);
+  G.match = createMatch({ mode, seed, heroes });
+  beginFight();
+}
+
+function startRobotMatch() {
+  const seed = (Math.random() * 4294967296) >>> 0;
+  let heroes = null;
+  if (G.setupMode === 'fixed') {
+    const me = sanitizeHero(G.picked);
+    const taken = { names: new Set(G.meta.usedNames), hues: [me.syn.hue] };
+    taken.names.add(me.name);
+    const enemy = makeHero(new Rng(seed ^ 0x9e3779b9), taken);
+    G.meta.usedNames.push(enemy.name);
+    saveMeta();
+    heroes = [me, enemy];
+  }
+  startLocal(G.setupMode, seed, heroes);
+}
+
+function beginFight() {
+  G.paused = false;
+  G.acc = 0;
+  G.press = 0;
+  G.finishing = false;
+  G.disconnected = false;
+  G.overWinner = undefined;
+  G.shake = 0;
+  G.fx = new ParticleSystem(700);
+  show('fight');
+  $('pause').classList.add('hidden');
+  AudioSys.startMusic();
+}
+
+function onStartSetup() {
+  ensureAudio();
+  const opp = document.querySelector('input[name=opp]:checked').value;
+  if (G.setupMode === 'fixed' && !G.picked) {
+    $('setup-msg').textContent = 'Escolha um soldado primeiro.';
+    return;
+  }
+  if (opp === 'robot') startRobotMatch();
+  else {
+    closeNet();
+    $('lobby-status').textContent = 'Crie um código (anfitrião) ou cole o código de um amigo (convidado).';
+    $('host-code').value = '';
+    $('host-answer').value = '';
+    $('guest-offer').value = '';
+    $('guest-answer').value = '';
+    $('lobby-roster-box').classList.toggle('hidden', G.setupMode !== 'fixed');
+    if (G.setupMode === 'fixed') renderPicker('lobby-roster');
+    show('lobby');
+  }
+}
+
+/* ---------------- online play ---------------- */
+
+function setLobbyStatus(text) { $('lobby-status').textContent = text; }
+
+function closeNet() {
+  if (G.net) G.net.close();
+  G.net = null;
+  G.role = null;
+  G.started = false;
+  G.netMode = false;
+}
+
+function wireNet(peer) {
+  peer.onOpen = () => {
+    setLobbyStatus('Conectado! Iniciando partida…');
+    peer.send({ t: 'hello', hero: G.setupMode === 'fixed' ? sanitizeHero(G.picked) : null });
+  };
+  peer.onMessage = onNetMessage;
+  peer.onClose = onNetClosed;
+}
+
+async function onHost() {
+  ensureAudio();
+  closeNet();
+  G.net = new Peer();
+  G.role = 'host';
+  wireNet(G.net);
+  setLobbyStatus('Gerando código…');
+  try {
+    $('host-code').value = await G.net.host();
+    setLobbyStatus('Envie seu código ao amigo. Quando ele devolver a resposta, cole abaixo e conecte.');
+  } catch (e) {
+    setLobbyStatus('Não foi possível criar o código: ' + e.message);
+  }
+}
+
+async function onHostConnect() {
+  if (!G.net || G.role !== 'host') { setLobbyStatus('Gere seu código primeiro.'); return; }
+  try {
+    await G.net.acceptAnswer($('host-answer').value);
+    setLobbyStatus('Conectando…');
+  } catch (e) {
+    setLobbyStatus('Resposta inválida. Confira se copiou o código inteiro.');
+  }
+}
+
+async function onGuestJoin() {
+  ensureAudio();
+  closeNet();
+  G.net = new Peer();
+  G.role = 'guest';
+  wireNet(G.net);
+  setLobbyStatus('Gerando resposta…');
+  try {
+    $('guest-answer').value = await G.net.join($('guest-offer').value);
+    setLobbyStatus('Envie esta resposta ao anfitrião. Conectando…');
+  } catch (e) {
+    setLobbyStatus('Código de oferta inválido.');
+  }
+}
+
+function hostStart(msg) {
+  const mode = G.setupMode;
+  let heroes = null;
+  if (mode === 'fixed') {
+    const h0 = sanitizeHero(G.picked), h1 = sanitizeHero(msg.hero);
+    if (!h0 || !h1) {
+      G.net.send({ t: 'abort', reason: 'Os dois jogadores precisam de um soldado no Modo Fixo.' });
+      setLobbyStatus('Os dois jogadores precisam de um soldado no Modo Fixo.');
+      closeNet();
+      return;
+    }
+    heroes = [h0, h1];
+  }
+  const seed = (Math.random() * 4294967296) >>> 0;
+  G.net.send({ t: 'start', mode, seed, heroes });
+  beginNetMatch(0, mode, seed, heroes);
+}
+
+function beginNetMatch(localIdx, mode, seed, heroes) {
+  let clean = null;
+  if (mode === 'fixed') {
+    clean = (heroes || []).map(sanitizeHero);
+    if (clean.length !== 2 || !clean[0] || !clean[1]) {
+      setLobbyStatus('Dados de partida inválidos.');
+      closeNet();
+      return;
+    }
+  }
+  G.netMode = true;
+  G.localIdx = localIdx;
+  G.bot = null;
+  G.ls = new Lockstep();
+  G.waiting = false;
+  G.lastRecv = Date.now();
+  G.match = createMatch({ mode, seed: seed >>> 0, heroes: clean });
+  beginFight();
+}
+
+function onNetMessage(msg) {
+  if (!msg || typeof msg !== 'object') return;
+  G.lastRecv = Date.now();
+  if (msg.t === 'hello' && G.role === 'host' && !G.started) {
+    G.started = true;
+    hostStart(msg);
+  } else if (msg.t === 'start' && G.role === 'guest') {
+    beginNetMatch(1, msg.mode, msg.seed, msg.heroes);
+  } else if (msg.t === 'in' && G.netMode && G.match) {
+    const f = Number(msg.f), b = Number(msg.b);
+    // ignore frames far outside the window we can use (bounds memory)
+    if (Number.isInteger(f) && Number.isInteger(b) && f >= G.match.frame && f < G.match.frame + 600) {
+      G.ls.put(1 - G.localIdx, f, b);
+    }
+  } else if (msg.t === 'abort') {
+    setLobbyStatus(String(msg.reason || 'Partida cancelada.'));
+    closeNet();
+    if (G.view === 'fight') showResult('Partida cancelada', msg.reason, 0);
+  }
+}
+
+function onNetClosed() {
+  if (G.view === 'fight' && G.netMode && G.match && !G.match.over) {
+    G.disconnected = true;
+    G.finishing = true;
+    finishMatch();
+  } else if (G.view === 'lobby') {
+    setLobbyStatus('Conexão encerrada.');
+    G.netMode = false;
+  }
+}
+
+/* One lockstep step: produce local inputs ahead, then simulate frame f
+   once both players' inputs for f are known. */
+function netStep() {
+  const m = G.match, ls = G.ls, f = m.frame;
+  while (ls.produced < f + INPUT_DELAY) {
+    ls.produced++;
+    const bits = takeInput();
+    ls.put(G.localIdx, ls.produced, bits);
+    G.net.send({ t: 'in', f: ls.produced, b: bits });
+  }
+  if (!ls.has(0, f) || !ls.has(1, f)) return false;
+  stepMatch(m, [ls.get(0, f), ls.get(1, f)]);
+  ls.drop(f);
+  return true;
+}
+
+/* ---------------- input ---------------- */
+
+function sampleEdges() {
+  for (const [bit, codes] of KEYMAP) {
+    if (codes.some(c => INPUT.pressed[c])) G.press |= bit;
+  }
+}
+
+/* Held buttons plus taps since the last step (so quick taps are never lost). */
+function takeInput() {
+  let down = 0;
+  for (const [bit, codes] of KEYMAP) if (codes.some(c => INPUT.down[c])) down |= bit;
+  const bits = down | G.press;
+  G.press = 0;
+  return bits;
+}
+
+/* ---------------- effects ---------------- */
+
+function announce(text, dur) {
+  const el = $('announce');
+  el.textContent = text;
+  el.classList.remove('show');
+  void el.offsetWidth;
+  el.classList.add('show');
+  clearTimeout(announce.t);
+  announce.t = setTimeout(() => el.classList.remove('show'), dur * 1000);
+}
+
+function noteFreq(syn, idx) {
+  const sc = SCALES[syn.scale];
+  const deg = sc[((idx % sc.length) + sc.length) % sc.length];
+  return syn.root * Math.pow(2, deg / 12);
+}
+
+function sound(syn, idx, dur, vol) {
+  AudioSys.tone(noteFreq(syn, idx), dur, { type: syn.wave, vol, slide: -40 });
+}
+
+function burst(x, y, syn, n) {
+  const col = `hsl(${syn.hue},90%,65%)`;
+  if (syn.shape === 'ring') G.fx.ring(x, y, col, 1.2);
+  else if (syn.shape === 'shard') G.fx.shards(x, y, col, n);
+  else if (syn.shape === 'soft') G.fx.smoke(x, y, Math.ceil(n / 3), `hsla(${syn.hue},80%,60%,0.4)`);
+  else G.fx.sparks(x, y, col, n, 380, { grav: 600 });
+}
+
+function onEvent(ev) {
+  switch (ev.type) {
+    case 'intro':
+      announce(`ROUND ${ev.round}`, 1.1);
+      break;
+    case 'fight':
+      announce('LUTA!', 0.7);
+      break;
+    case 'hit':
+      burst(ev.x, ev.y, ev.syn, ev.big ? 22 : 10);
+      sound(ev.syn, ev.big ? 0 : 2, ev.big ? 0.22 : 0.12, ev.big ? 0.28 : 0.18);
+      G.shake = Math.max(G.shake, ev.big ? 9 : 4);
+      break;
+    case 'block':
+      burst(ev.x, ev.y, ev.syn, 6);
+      AudioSys.block();
+      break;
+    case 'cast':
+      burst(ev.x, ev.y, ev.syn, 14);
+      [0, 2, 4].forEach((k, i) => AudioSys.tone(noteFreq(ev.syn, k), 0.5, { type: ev.syn.wave, vol: 0.12, delay: i * 0.04 }));
+      break;
+    case 'roundEnd':
+      if (ev.reason === 'ko') { AudioSys.explosion(); G.shake = 14; announce('K.O.!', 1.6); }
+      else announce(ev.winner < 0 ? 'EMPATE' : 'TEMPO!', 1.4);
+      break;
+    case 'match':
+      G.overWinner = ev.winner;
+      break;
+    default:
+      break;
+  }
+}
+
+function consumeEvents() {
+  const m = G.match;
+  if (!m) return;
+  for (const ev of m.events) onEvent(ev);
+  m.events.length = 0;
+}
+
+/* ---------------- finish ---------------- */
+
+function finishMatch() {
+  const m = G.match;
+  AudioSys.stopMusic();
+  const winner = m ? m.winner : null;
+  const scores = m ? m.scores : [0, 0];
+  let title, reward = 0;
+  if (G.disconnected) {
+    title = 'Conexão perdida';
+    showResult(title, 'A partida foi interrompida. Nenhuma recompensa foi gerada.', 0);
+    closeNet();
+    return;
+  }
+  G.meta.stats.matches++;
+  if (winner === G.localIdx) { title = 'VITÓRIA'; G.meta.stats.wins++; }
+  else if (winner < 0) title = 'EMPATE';
+  else { title = 'DERROTA'; G.meta.stats.losses++; }
+  if (m && m.mode === 'fixed') reward = winner === G.localIdx ? WIN_REWARD : LOSS_REWARD;
+  G.meta.coins += reward;
+  saveMeta();
+  const mine = scores[G.localIdx], theirs = scores[1 - G.localIdx];
+  const rewardText = m && m.mode === 'fixed'
+    ? `+${reward} moedas`
+    : 'Modo Sorte não gera moedas.';
+  showResult(title, `Rounds: ${mine} × ${theirs}`, reward, rewardText);
+  closeNet();
+}
+
+function showResult(title, text, reward, rewardText) {
+  $('result-title').textContent = title;
+  $('result-score').textContent = text;
+  $('result-reward').textContent = rewardText || (reward ? `+${reward} moedas` : '');
+  show('result');
+}
+
+function checkOver() {
+  if (G.overWinner === undefined || G.finishing) return;
+  G.finishing = true;
+  setTimeout(() => {
+    if (G.view === 'fight') finishMatch();
+  }, 1800);
+}
+
+/* ---------------- main loop ---------------- */
+
+function frame(now) {
+  requestAnimationFrame(frame);
+  const dt = Math.min(100, now - (G.last || now));
+  G.last = now;
+  if (G.view !== 'fight' || !G.match) return;
+
+  sampleEdges();
+  const m = G.match;
+  if (!G.paused && !m.over) {
+    G.acc += dt;
+    let guard = 0;
+    while (G.acc >= STEP_MS && !m.over && guard++ < 6) {
+      if (G.netMode) {
+        if (!netStep()) {
+          G.waiting = true;
+          G.acc = 0;
+          if (Date.now() - G.lastRecv > STALL_LIMIT_MS) { onNetClosed(); return; }
+          break;
+        }
+        G.waiting = false;
+      } else {
+        const b0 = takeInput();
+        const b1 = G.bot.decide(m.fighters[1], m.fighters[0]);
+        stepMatch(m, [b0, b1]);
+      }
+      G.acc -= STEP_MS;
+    }
+  }
+  G.fx.update(dt / 1000);
+  consumeEvents();
+  drawFrame(now);
+  INPUT.endFrame();
+  checkOver();
+}
+
+function drawFrame(now) {
+  const ctx = G.ctx, m = G.match;
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
+  ctx.clearRect(0, 0, STAGE_W, STAGE_H);
+  ctx.save();
+  if (G.shake > 0.3) {
+    ctx.translate((Math.random() * 2 - 1) * G.shake, (Math.random() * 2 - 1) * G.shake);
+    G.shake *= 0.85;
+  } else G.shake = 0;
+  const t = now / 1000;
+  drawStage(ctx, m.seed, t);
+  if (m.fighters) {
+    for (const f of m.fighters) drawFighter(ctx, f, t);
+    for (const p of m.projs) drawProj(ctx, p);
+  }
+  G.fx.draw(ctx);
+  drawHUD(ctx, m, G.localIdx, t);
+  if (G.waiting) {
+    ctx.fillStyle = 'rgba(0,0,0,0.5)';
+    ctx.fillRect(0, 0, STAGE_W, STAGE_H);
+    ctx.fillStyle = '#ffffff';
+    ctx.font = '700 28px sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText('Aguardando o adversário…', STAGE_W / 2, STAGE_H / 2);
+  }
+  ctx.restore();
+}
+
+/* ---------------- wiring ---------------- */
+
+function bindUI() {
+  const on = (id, fn) => $(id).addEventListener('click', () => { ensureAudio(); fn(); });
+
+  on('btn-fixed', () => { G.setupMode = 'fixed'; show('fixed'); renderFixed(); });
+  on('btn-random', () => { G.setupMode = 'random'; renderSetup(); show('setup'); });
+  on('btn-help', () => show('help'));
+  on('btn-roll', rollCandidate);
+  on('btn-setup-fixed', () => { G.setupMode = 'fixed'; renderSetup(); show('setup'); });
+  on('btn-start', onStartSetup);
+  on('btn-lobby-back', () => { closeNet(); renderSetup(); show('setup'); });
+  on('btn-host', onHost);
+  on('btn-host-connect', onHostConnect);
+  on('btn-guest-join', onGuestJoin);
+  on('btn-resume', () => { G.paused = false; $('pause').classList.add('hidden'); });
+  on('btn-quit', () => {
+    G.paused = false;
+    if (G.netMode) { closeNet(); }
+    G.match = null;
+    AudioSys.stopMusic();
+    show('menu');
+  });
+  on('btn-again', () => {
+    if (G.netMode) closeNet();
+    renderSetup();
+    show('setup');
+  });
+  on('btn-menu', () => { closeNet(); G.match = null; renderFixed(); show('menu'); });
+
+  document.querySelectorAll('[data-go]').forEach(b => b.addEventListener('click', () => {
+    ensureAudio();
+    const target = b.dataset.go;
+    if (target === 'menu') show('menu');
+    else if (target === 'fixed') { renderFixed(); show('fixed'); }
+    else if (target === 'setup-back') {
+      if (G.setupMode === 'fixed') { renderFixed(); show('fixed'); } else show('menu');
+    }
+  }));
+
+  $('roster').addEventListener('click', e => {
+    const i = e.target && e.target.dataset ? e.target.dataset.del : undefined;
+    if (i !== undefined) deleteSoldier(Number(i));
+  });
+  $('candidate').addEventListener('click', e => {
+    if (e.target.id === 'btn-keep') keepCandidate();
+    else if (e.target.id === 'btn-discard') discardCandidate();
+  });
+
+  window.addEventListener('keydown', e => {
+    if (e.code === 'Escape' && G.view === 'fight' && !G.netMode && G.match && !G.match.over) {
+      G.paused = !G.paused;
+      $('pause').classList.toggle('hidden', !G.paused);
+    }
+  });
+  window.addEventListener('beforeunload', saveMeta);
+}
+
+function init() {
+  G.canvas = $('stage');
+  G.ctx = G.canvas.getContext('2d');
+  G.meta = loadMeta();
+  G.fx = new ParticleSystem(700);
+  INPUT.bind();
+  bindUI();
+  renderFixed();
+  show('menu');
+  requestAnimationFrame(frame);
+}
+
+init();
