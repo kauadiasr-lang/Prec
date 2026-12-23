@@ -51,6 +51,7 @@ const G = {
   overWinner: undefined,
   shake: 0,
   impacts: [],
+  calls: [],
   menuHeroes: null,
   fx: null,
   ctx: null,
@@ -596,6 +597,9 @@ function onEvent(ev) {
       burst(ev.x, ev.y, ev.syn, 6);
       AudioSys.block();
       break;
+    case 'call':
+      G.calls.push({ text: ev.text, x: ev.x, y: ev.y, at: performance.now() });
+      break;
     case 'fx':
       G.impacts.push({ kind: ev.kind, el: ev.el, x: ev.x, y: ev.y, x2: ev.x2, t: 0 });
       G.shake = Math.max(G.shake, 3);
@@ -740,6 +744,17 @@ function drawFrame(now) {
   ctx.setTransform(1, 0, 0, 1, 0, 0);
   drawFight(ctx, G, now / 1000);
   if (G.shake > 0.3) G.shake *= 0.85; else G.shake = 0;
+  G.calls = G.calls.filter(c => now - c.at < 800);           // "APAROU!", "CONTRA!"
+  for (const c of G.calls) {
+    ctx.font = '900 italic 30px Impact, "Arial Narrow Bold", sans-serif';
+    ctx.textAlign = 'center';
+    ctx.lineWidth = 6;
+    ctx.strokeStyle = 'rgba(10,0,10,0.85)';
+    const y = Math.max(150, c.y) - (now - c.at) / 25;
+    ctx.strokeText(c.text, c.x, y);
+    ctx.fillStyle = c.text === 'APAROU!' ? '#7fe0ff' : '#ffcf3a';
+    ctx.fillText(c.text, c.x, y);
+  }
   if (G.waiting) {
     ctx.fillStyle = 'rgba(0,0,0,0.5)';
     ctx.fillRect(0, 0, STAGE_W, STAGE_H);

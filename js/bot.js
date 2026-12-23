@@ -30,6 +30,10 @@ class Bot {
       if (p && r() < 0.6) return p.move.zone === 'low' ? BTN.U | toward : BTN.BL;
     }
 
+    // punish a blow that is over: the rival cannot act yet
+    const a = opp.state === 'attack' && opp.atk;
+    if (a && opp.st > a.startup + a.active && ad < 100 && me.onGround && r() < 0.12 * this.level) return r() < 0.5 ? BTN.HP : BTN.D | BTN.HP;
+
     // defence: guard when the opponent is attacking within range
     const threatening = (opp.state === 'attack' || opp.state === 'cast') && ad < 130;
     if (threatening && r() < 0.3 + 0.25 * this.level) {

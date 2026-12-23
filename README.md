@@ -347,3 +347,15 @@ Os testes de navegador (sorteio, partida contra robô, conexão por código e si
 - Testado em Chromium. Não há suporte a toque; o jogo usa teclado.
 - Online depende de a conexão direta entre os dois computadores funcionar (sem TURN).
 - Não há como desfazer o apagar soldado nem o descarte de um sorteio, que custam as moedas gastas.
+
+## Como lutar
+
+Apertar o mesmo botão sem parar não vence:
+
+- o mesmo golpe repetido causa menos dano e atordoa menos;
+- errar um golpe ou bater na defesa deixa você aberto;
+- levantar a guarda bem na hora **apara** o golpe e atordoa o rival;
+- acertar quem está atacando é um **contra-golpe** (+30% de dano);
+- agachar escapa de golpes altos e projéteis; pular escapa de golpes do chão.
+
+Os números estão em `SKILL` (`js/heroes.js`).

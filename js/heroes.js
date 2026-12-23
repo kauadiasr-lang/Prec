@@ -30,7 +30,19 @@ const PERK = {
   shieldCut: 0.8, shieldTime: 170,
 };
 /* life: everyone's life bar is this many times their Vida, so fights last. */
-const RULES = { life: 2 };
+/* skill: the rules that reward timing over button mashing (1 on, 0 off). */
+const RULES = { life: 2, skill: 1 };
+const SKILL = {
+  stale: [1, 0.8, 0.6, 0.45],   // damage and stun of a normal blow repeated again and again
+  memory: 120,                  // frames until a blow counts as fresh again
+  whiff: 10,                    // extra recovery for hitting nothing
+  punished: 8,                  // extra recovery for hitting a guard
+  parry: 8,                     // a guard raised this recently parries a close blow
+  parryGap: 30,                 // frames off guard before it can parry again
+  parryStun: 36,
+  counter: 1.3,                 // damage for hitting someone in the middle of an attack
+  counterStun: 8,
+};
 
 const pct = v => Math.round(v * 100) + '%';
 

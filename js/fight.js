@@ -52,7 +52,7 @@ function newFighter(hero, x, facing) {
     cd: 0, wcd: 0, shield: 0, burn: 0, slow: 0, combo: 0, comboT: 0, prevBits: 0,
     root: 0, stone: 0, frozen: 0, zap: 0, poison: 0, poisonT: 0, guardT: 0, armorCd: 0,
     charge: 0, still: 0, hidden: 0, pullT: 0, pullX: 0,
-    stack: 0, landed: 0, temper: 0, calm: 0, airJump: 0, gate: 0, down: 0, echoT: 0, echoDmg: 0,
+    recent: [], recentT: 0, unguarded: 99, stack: 0, landed: 0, temper: 0, calm: 0, airJump: 0, gate: 0, down: 0, echoT: 0, echoDmg: 0,
     tapT: 0, tapDir: 0, thrust: 0, thrustT: 0, idle: 0, soak: 0, scales: 0, cdScale: 1, halfL: false,
     overload: false, gliding: false,
   };
@@ -80,6 +80,13 @@ function startMove(f, mv) {
   f.atk = scaleMove(mv, f.hero.stats.aspd * weaponOf(f.hero).aspd * (f.hero.passive === 'swift' ? PERK.haste : 1) * (art.haste ? art.haste(f) : 1) * quick);
   if (syn.longArm && mv.name === 'Soco') f.atk.reach *= syn.longArm;
   if (syn.sweeping === mv.name) f.atk.around = true;
+  if (RULES.skill && Object.values(MOVES).includes(mv)) {
+    const again = f.recent.filter(n => n === mv.name).length;
+    f.atk.normal = true;
+    f.atk.stale = SKILL.stale[again];
+    f.recent = f.recent.concat(mv.name).slice(-3);
+    f.recentT = SKILL.memory;
+  }
   f.st = 0;
   f.atkHit = false;
 }
@@ -116,7 +123,22 @@ function applyHit(m, ai, di, move, raw, src = 'proj') {
   if (mine.boost) raw *= mine.boost(m, a, d, move, ai, src);
   const fx = move.fx;   // set on weapon powers
   const blocked = d.blocking && !move.unblockable && !(mine.breaker && mine.breaker === move.name) && (move.zone === 'high' || d.crouch);
+  if (blocked && RULES.skill && src === 'melee' && d.fresh && d.guardT <= SKILL.parry) {
+    a.state = 'stun'; a.lock = SKILL.parryStun; a.atk = null; a.vx = -a.facing * 3;
+    m.events.push({ type: 'block', x: d.x, y: d.y - FIGHTER_H * 0.6, syn: d.hero.syn });
+    m.events.push({ type: 'call', text: 'APAROU!', x: d.x, y: d.y - FIGHTER_H - 10 });
+    if (guard.onGuard) guard.onGuard(m, di, ai);
+    if (theirs.onBlock) theirs.onBlock(m, di, ai, move, raw, src);
+    return;
+  }
+  if (move.normal) raw *= move.stale;
+  const counter = RULES.skill && src === 'melee' && !blocked && (d.state === 'attack' || d.state === 'cast');
+  if (counter) {
+    raw *= SKILL.counter;
+    m.events.push({ type: 'call', text: 'CONTRA!', x: d.x, y: d.y - FIGHTER_H - 10 });
+  }
   if (blocked) {
+    if (src === 'melee' && a.atk) a.atk.blocked = RULES.skill === 1;
     const chip = theirs.deflect && src === 'proj' ? 0 : Math.max(1, Math.round(raw * 0.12 * (mine.chip || 1)));
     d.hp -= chip;
     if (d.stone === 0) { d.state = 'stun'; d.lock = move.bstun; d.atk = null; d.vx = a.facing * 2; }
@@ -135,7 +157,8 @@ function applyHit(m, ai, di, move, raw, src = 'proj') {
   d.hp -= dmg;
   if (d.stone === 0 && !(theirs.unflinching && LIGHT.includes(move.name))) {
     const planted = theirs.anchored && d.onGround && Math.abs(d.vx) < 0.5;
-    d.state = 'stun'; d.lock = move.hstun; d.atk = null; d.down = 0; d.crouch = false;
+    const hstun = move.normal ? Math.round(move.hstun * move.stale) : move.hstun;
+    d.state = 'stun'; d.lock = hstun + (counter ? SKILL.counterStun : 0); d.atk = null; d.down = 0; d.crouch = false;
     d.vx = planted ? 0 : a.facing * move.kb / d.hero.stats.weight;
     if (move.freeze) d.frozen = move.freeze;
   }
@@ -277,6 +300,7 @@ function updateFighter(m, i, bits) {
   if (f.shield > 0) f.shield--;
   if (f.wcd > 0) f.wcd--;
   if (f.slow > 0) f.slow--;
+  if (f.recentT > 0 && --f.recentT === 0) f.recent = [];
   if (f.burn > 0 && f.state !== 'ko') {
     f.burn--;
     if (f.burn % 20 === 0) {
@@ -331,7 +355,10 @@ function updateFighter(m, i, bits) {
     }
     if (inWindow && f.state === 'attack' && artOf(f.hero).reflect) reflect(m, i, mv);
     if (f.state === 'attack' && !f.atkHit && inWindow) checkMeleeHit(m, i, mv);
-    if (f.st >= mv.startup + mv.active + mv.rec) { f.state = 'idle'; f.atk = null; }
+    let late = 0;                               // swinging wildly leaves you open
+    if (mv.normal && !f.atkHit) late = SKILL.whiff;
+    else if (mv.blocked) late = SKILL.punished;
+    if (f.st >= mv.startup + mv.active + mv.rec + late) { f.state = 'idle'; f.atk = null; }
     physics(f);
     return;
   }
@@ -347,7 +374,9 @@ function updateFighter(m, i, bits) {
   } else {
     f.crouch = false;
   }
+  if (f.blocking && f.guardT === 0) f.fresh = f.unguarded >= SKILL.parryGap;
   f.guardT = f.blocking ? f.guardT + 1 : 0;
+  f.unguarded = f.blocking ? 0 : f.unguarded + 1;
   if (artOf(f.hero).stealth) {
     f.still = bits === 0 && f.onGround ? f.still + 1 : 0;
     if (f.still === 120) { f.hidden = 300; fxEvent(m, 'void', 'sombra', f.x, f.y - 60); }
