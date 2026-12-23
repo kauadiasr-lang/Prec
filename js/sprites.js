@@ -178,6 +178,7 @@ function paintPortrait(canvas, hero) {
     ctx.beginPath(); ctx.ellipse(0, 0, 70, 9, 0, 0, TAU); ctx.fill();
     drawAura(ctx, hero, 'guard', 0.7, h - 22, false);
     drawSprite(ctx, hero, 'guard', h - 22);
+    drawWeapon(ctx, hero, 'guard', h - 22);
     drawAura(ctx, hero, 'guard', 0.7, h - 22, true);
     ctx.restore();
   };

@@ -34,6 +34,7 @@ class Bot {
       bits |= r() < 0.4 ? BTN.HP : BTN.LP;
     }
     if (me.cd === 0 && r() < 0.008 * this.level) bits |= BTN.SP;
+    if (me.onGround && me.wcd === 0 && ad < 330 && r() < 0.012 * this.level) bits |= BTN.WP;
     if (me.onGround && r() < 0.01 * this.level) bits |= BTN.U;
     if (me.onGround && opp.state === 'stun' && ad < 100 && r() < 0.2) bits |= BTN.LP;
     return bits;

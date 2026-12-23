@@ -12,7 +12,7 @@ const GRAVITY = 0.62;
 const INTRO_FRAMES = 110, END_FRAMES = 150, ROUND_FRAMES = 3600, ROUNDS_TO_WIN = 2;
 
 /* Input bits sent every frame by each player. */
-const BTN = { L: 1, R: 2, U: 4, D: 8, LP: 16, HP: 32, SP: 64, BL: 128 };
+const BTN = { L: 1, R: 2, U: 4, D: 8, LP: 16, HP: 32, SP: 64, BL: 128, WP: 256 };
 
 /* startup / active / recovery in frames at aspd 1.0. */
 const MOVES = {
@@ -37,13 +37,19 @@ function scaleMove(mv, aspd) {
   return Object.assign({}, mv, { startup: s(mv.startup), rec: s(mv.rec) });
 }
 
+/* Weapon powers that strike directly (the others throw things). */
+const WEAPON_MOVES = {
+  lanca:   { name: 'Estocada', startup: 14, active: 5, rec: 20, dmg: 15, reach: 175, zone: 'high', kb: 8, hstun: 22, bstun: 14 },
+  manopla: { name: 'Impacto',  startup: 18, active: 5, rec: 22, dmg: 15, reach: 105, zone: 'low',  kb: 9, hstun: 24, bstun: 14, around: true },
+};
+
 function newFighter(hero, x, facing) {
   return {
     hero, x, y: GROUND, vx: 0, vy: 0, facing,
     hp: hero.stats.hp, maxHp: hero.stats.hp,
     state: 'idle', lock: 0, atk: null, st: 0, atkHit: false,
     onGround: true, crouch: false, blocking: false,
-    cd: 0, shield: 0, combo: 0, comboT: 0, prevBits: 0,
+    cd: 0, wcd: 0, shield: 0, burn: 0, slow: 0, combo: 0, comboT: 0, prevBits: 0,
   };
 }
 
@@ -63,7 +69,7 @@ function physics(f) {
 
 function startMove(f, mv) {
   f.state = 'attack';
-  f.atk = scaleMove(mv, f.hero.stats.aspd);
+  f.atk = scaleMove(mv, f.hero.stats.aspd * weaponOf(f.hero).aspd);
   f.st = 0;
   f.atkHit = false;
 }
@@ -75,14 +81,18 @@ function castState(f, rec) {
   f.atkHit = true; // casts never hit on their own
 }
 
-function spawnProj(m, owner, x, y, vx, r, life, move, dmg, hue, kind) {
-  m.projs.push({ owner, x, y, vx, r, life, dmg, move, hue, kind, dead: false });
+function spawnProj(m, owner, x, y, vx, r, life, move, dmg, hue, kind, extra) {
+  const hero = m.fighters[owner].hero;
+  const bow = hero.weapon === 'arco' ? 1.2 : 1;
+  m.projs.push(Object.assign({ owner, x, y, vx, vy: 0, delay: 0, group: 0, r, life, dmg: dmg * bow, move, hue, kind, dead: false }, extra));
 }
 
 /* Shared hit resolution for melee and projectiles. */
 function applyHit(m, ai, di, move, raw) {
   if (m.phase !== 'fight') return;
   const a = m.fighters[ai], d = m.fighters[di];
+  if (beats(elementOf(a.hero).key, elementOf(d.hero).key)) raw *= 1.15;
+  const fx = move.fx;   // set only on weapon powers
   const blocked = d.blocking && (move.zone === 'high' || d.crouch);
   if (blocked) {
     const chip = Math.max(1, Math.round(raw * 0.12));
@@ -93,12 +103,19 @@ function applyHit(m, ai, di, move, raw) {
     if (d.hp <= 0) { d.hp = 0; endRound(m, ai, 'ko'); }
     return;
   }
-  const dmg = Math.max(1, Math.round(raw * (d.shield > 0 ? 0.45 : 1)));
+  const shield = d.shield > 0 && fx !== 'sombra' ? 0.45 : 1;
+  const dmg = Math.max(1, Math.round(raw * shield * weaponOf(d.hero).guard * (fx === 'sombra' ? 1.25 : 1)));
   d.hp -= dmg;
   d.state = 'stun'; d.lock = move.hstun; d.atk = null;
   d.vx = a.facing * move.kb / d.hero.stats.weight;
   a.combo++;
   a.comboT = 50;
+  if (fx === 'fogo') d.burn = 120;
+  else if (fx === 'gelo') d.slow = 150;
+  else if (fx === 'natureza') a.hp = Math.min(a.maxHp, a.hp + dmg * 0.5);
+  else if (fx === 'raio') d.lock += 14;
+  else if (fx === 'agua') d.vx *= 2.4;
+  else if (fx === 'arcano') { d.cd += 90; d.wcd += 90; }
   if (move.drain) a.hp = Math.min(a.maxHp, a.hp + dmg * 0.5);
   m.events.push({ type: 'hit', x: d.x, y: d.y - FIGHTER_H * 0.6, dmg, big: move.dmg >= 10, syn: a.hero.syn, combo: a.combo });
   if (d.hero.passive === 'thorns' && d.hp > 0) {
@@ -110,13 +127,14 @@ function applyHit(m, ai, di, move, raw) {
 
 function checkMeleeHit(m, i, mv) {
   const a = m.fighters[i], d = m.fighters[1 - i];
-  const reach = mv.reach * a.hero.stats.reach;
-  const lo = a.facing > 0 ? a.x : a.x - reach;
-  const hi = a.facing > 0 ? a.x + reach : a.x;
+  const w = weaponOf(a.hero);
+  const reach = mv.reach * a.hero.stats.reach * w.reach;
+  const lo = mv.around || a.facing < 0 ? a.x - reach : a.x;
+  const hi = mv.around || a.facing > 0 ? a.x + reach : a.x;
   if (d.x + FIGHTER_W / 2 < lo || d.x - FIGHTER_W / 2 > hi) return;
   if (mv.zone === 'low' && !d.onGround) return; // low attacks miss airborne foes
   a.atkHit = true;
-  applyHit(m, i, 1 - i, mv, mv.dmg * a.hero.stats.dmg * berserk(a));
+  applyHit(m, i, 1 - i, mv, mv.dmg * a.hero.stats.dmg * w.dmg * berserk(a));
 }
 
 function startSpecial(m, i) {
@@ -124,7 +142,7 @@ function startSpecial(m, i) {
   const info = SPECIALS.find(s => s.key === key);
   f.cd = info.cd;
   m.events.push({ type: 'cast', key, x: f.x, y: f.y - FIGHTER_H * 0.5, syn: f.hero.syn });
-  const power = f.hero.stats.dmg * berserk(f);
+  const power = f.hero.stats.dmg * weaponOf(f.hero).dmg * berserk(f);
   const hue = f.hero.syn.hue;
   if (key === 'orb') {
     spawnProj(m, i, f.x + f.facing * 30, f.y - 60, f.facing * (5 + f.hero.stats.spd * 0.6), 9, 160, PROJ_MOVES.orb, 11 * power, hue, 'orb');
@@ -144,6 +162,43 @@ function startSpecial(m, i) {
   }
 }
 
+function startWeapon(m, i) {
+  const f = m.fighters[i], o = m.fighters[1 - i];
+  const w = weaponOf(f.hero), el = elementOf(f.hero).key;
+  f.wcd = w.cd;
+  m.events.push({ type: 'cast', key: 'weapon', x: f.x, y: f.y - FIGHTER_H * 0.5, syn: f.hero.syn });
+  const power = f.hero.stats.dmg * w.dmg * berserk(f);
+  const hue = f.hero.syn.hue;
+  if (WEAPON_MOVES[w.key]) {
+    startMove(f, Object.assign({ fx: el }, WEAPON_MOVES[w.key]));
+    return;
+  }
+  const move = (zone, hstun, kb) => ({ zone, hstun, kb, bstun: 9, dmg: 10, fx: el });
+  if (w.key === 'faca') {
+    for (let k = 0; k < 3; k++) {
+      spawnProj(m, i, f.x + f.facing * 30, f.y - 82 + k * 16, f.facing * 10, 7, 100, move('high', 13, 3), 5 * power, hue, 'faca', { delay: 6 + k * 7 });
+    }
+    castState(f, 30);
+    f.atk.weapon = w.key;
+  } else if (w.key === 'martelo') {
+    for (let k = 0; k < 7; k++) {
+      const x = f.x + f.facing * (58 + k * 52);
+      spawnProj(m, i, x, GROUND - 22, 0, 24, 18, move('low', 24, 5), 14 * power, hue, 'espinho', { delay: 16 + k * 5, group: m.frame });
+    }
+    castState(f, 40);
+    f.atk.weapon = w.key;
+  } else if (w.key === 'espada') {
+    spawnProj(m, i, f.x + f.facing * 34, f.y - 62, f.facing * 6, 34, 110, move('high', 20, 7), 14 * power, hue, 'lamina', { delay: 10 });
+    castState(f, 28);
+  } else {
+    for (let k = 0; k < 4; k++) {
+      const x = o.x + (k % 2 ? 1 : -1) * k * 16;
+      spawnProj(m, i, x, 20, 0, 11, 60, move('high', 12, 2), 4.5 * power, hue, 'flecha', { delay: 14 + k * 6, vy: 11 });
+    }
+    castState(f, 34);
+  }
+}
+
 function updateFighter(m, i, bits) {
   const f = m.fighters[i], o = m.fighters[1 - i];
   const pressed = bits & ~f.prevBits;
@@ -151,6 +206,15 @@ function updateFighter(m, i, bits) {
   f.blocking = false;
   if (f.cd > 0) f.cd--;
   if (f.shield > 0) f.shield--;
+  if (f.wcd > 0) f.wcd--;
+  if (f.slow > 0) f.slow--;
+  if (f.burn > 0 && f.state !== 'ko') {
+    f.burn--;
+    if (f.burn % 20 === 0) {
+      f.hp -= 1;
+      if (f.hp <= 0) { f.hp = 0; endRound(m, 1 - i, 'ko'); }
+    }
+  }
   if (f.comboT > 0) { f.comboT--; if (f.comboT === 0) f.combo = 0; }
   if (f.hero.passive === 'regen' && f.hp > 0 && f.hp < f.maxHp) f.hp = Math.min(f.maxHp, f.hp + f.maxHp * 0.0005);
 
@@ -188,7 +252,7 @@ function updateFighter(m, i, bits) {
     f.crouch = false;
   }
   const dir = (left ? -1 : 0) + (right ? 1 : 0);
-  const speed = st.spd * (f.hero.passive === 'swift' ? 1.15 : 1);
+  const speed = st.spd * (f.hero.passive === 'swift' ? 1.15 : 1) * (f.slow > 0 ? 0.55 : 1);
   if (f.onGround) f.vx = (f.blocking || f.crouch) ? 0 : dir * speed;
   else f.vx = dir * speed * 0.85;
 
@@ -199,6 +263,11 @@ function updateFighter(m, i, bits) {
 
   if (!f.blocking && (pressed & BTN.SP) && f.cd === 0) {
     startSpecial(m, i);
+    physics(f);
+    return;
+  }
+  if (!f.blocking && f.onGround && (pressed & BTN.WP) && f.wcd === 0) {
+    startWeapon(m, i);
     physics(f);
     return;
   }
@@ -233,14 +302,19 @@ function separate(m) {
 
 function updateProjectiles(m) {
   for (const p of m.projs) {
+    if (p.dead) continue;
+    if (p.delay > 0) { p.delay--; continue; }   // not out yet: harmless
     p.x += p.vx;
+    p.y += p.vy;
     p.life--;
-    if (p.life <= 0 || p.x < -60 || p.x > STAGE_W + 60) { p.dead = true; continue; }
+    if (p.life <= 0 || p.y > GROUND + 8 || p.x < -60 || p.x > STAGE_W + 60) { p.dead = true; continue; }
     for (let j = 0; j < 2; j++) {
       if (j === p.owner) continue;
       const d = m.fighters[j];
       if (Math.abs(d.x - p.x) < FIGHTER_W / 2 + p.r && p.y + p.r > d.y - FIGHTER_H && p.y - p.r < d.y) {
         p.dead = true;
+        // one row of spikes hits only once
+        if (p.group) for (const q of m.projs) if (q.group === p.group && q.owner === p.owner) q.dead = true;
         applyHit(m, p.owner, j, p.move, p.dmg);
         break;
       }

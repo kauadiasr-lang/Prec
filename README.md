@@ -41,6 +41,7 @@ Os dois modos são melhor de três rounds. Vence quem zerar a vida do rival, ou 
 | K | Golpe forte (agachado + K: rasteira) |
 | S + J | Chute baixo |
 | L | Especial do herói |
+| U | Poder da arma |
 | Esc | Pausar (só contra robô) |
 
 Setas também funcionam para mover e agachar.
@@ -48,6 +49,31 @@ Setas também funcionam para mover e agachar.
 ## Sinestesia
 
 Cada herói tem uma assinatura: **cor** (matiz), **timbre** (onda do som), **escala** musical e **formato** de partícula. Golpes, o especial e os projéteis dele brilham e soam com essa assinatura, então dá para reconhecer um lutador pelo som e pela cor antes de ver a barra de vida.
+
+## Armas
+
+| Arma | Bônus | Poder (tecla U) | Recarga |
+| --- | --- | --- | --- |
+| Faca | Golpes 15% mais rápidos | Atira três facas | 3,3 s |
+| Martelo | +20% de dano, 10% mais lento | Fileira de espinhos no chão (pule) | 5 s |
+| Espada | +10% de dano e alcance | Onda cortante larga | 4 s |
+| Lança | +25% de alcance | Estocada longa | 3,7 s |
+| Manoplas | Recebe 12% menos dano | Explosão em volta | 4,3 s |
+| Arco | Projéteis +20% de dano | Chuva de flechas no rival | 5 s |
+
+O elemento define o efeito do poder:
+
+| Elemento | Efeito |
+| --- | --- |
+| Fogo | Queima: 6 de dano em 2 s |
+| Gelo | Rival 45% mais lento por 2,5 s |
+| Natureza | Cura metade do dano causado |
+| Raio | Atordoa por mais tempo |
+| Água | Arremessa o rival |
+| Arcano | Atrasa as recargas do rival em 1,5 s |
+| Sombra | +25% de dano e atravessa o Escudo |
+
+Vantagem de +15% de dano em todos os golpes: Água → Fogo → Gelo → Natureza → Raio → Sombra → Arcano → Água.
 
 ## Elemento e aparência
 
@@ -59,7 +85,7 @@ O elemento vem da cor da sinestesia: Fogo, Raio, Natureza, Gelo, Água, Arcano o
 - **Dano alto:** rastro de golpe mais grosso.
 - **Fúria:** o corpo pisca em brasa com pouca vida.
 
-São mudanças só visuais; não alteram a simulação.
+Essas mudanças de aparência são só visuais. Já o elemento e a arma valem na luta.
 
 ## Heróis
 
@@ -76,7 +102,9 @@ style.css          Tema e cartões de herói
 js/core.js         Input, partículas e motor de áudio (WebAudio)
 js/heroes.js       Geração de heróis, RNG com semente e validação
 js/fight.js        Simulação determinística da luta (sem Math.random, relógio ou trigonometria no passo)
-js/elements.js     Elementos e auras (só visual)
+js/elements.js     Elementos e auras
+js/weapons.js      Regras das armas e dos elementos
+js/weapondraw.js   Desenho das armas e dos poderes
 js/sprites.js      Lutadores pintados: poses, cor de cada herói, retratos (só visual)
 js/atlas.js        Tabela de quadros, gerada por tools/cut_sprites.py
 assets/fighters/   Atlas dos 6 lutadores (+ camada do azul que recebe a cor do herói)

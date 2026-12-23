@@ -23,7 +23,7 @@ class Rng {
 const SPECIALS = [
   { key: 'orb',    name: 'Orbe',          desc: 'Dispara um projétil à frente', cd: 150 },
   { key: 'dash',   name: 'Investida',     desc: 'Avança e golpeia', cd: 120 },
-  { key: 'shield', name: 'Escudo',        desc: 'Reduz o dano recebido por 1,5 s', cd: 240 },
+  { key: 'shield', name: 'Escudo',        desc: 'Reduz o dano recebido por 1,7 s', cd: 240 },
   { key: 'drain',  name: 'Dreno',         desc: 'Recupera metade do dano causado', cd: 170 },
   { key: 'quake',  name: 'Abalo',         desc: 'Onda no chão; pular evita', cd: 200 },
   { key: 'blink',  name: 'Salto Sombrio', desc: 'Teletransporta atrás do rival e golpeia', cd: 180 },
@@ -80,10 +80,12 @@ function makeHero(rng, taken) {
     name = `${rng.pick(NAME_A)}${rng.pick(NAME_B)} ${rng.pick(TITLES)}`;
   } while (taken.names.has(name) && ++guard < 5000);
 
+  // element first, then a hue inside its range, so all elements are equally likely
+  const el = rng.pick(ELEMENTS);
   let hue = 0; guard = 0;
   do {
-    hue = rng.int(0, 359);
-  } while (taken.hues.some(h => hueDist(h, hue) < 14) && ++guard < 5000);
+    hue = (el.from + rng.int(0, (el.to - el.from + 360) % 360 - 1)) % 360;
+  } while (taken.hues.some(h => hueDist(h, hue) < 14) && ++guard < 200);
 
   const r2 = v => Math.round(v * 100) / 100;
   const stats = {
@@ -107,8 +109,10 @@ function makeHero(rng, taken) {
   // rarity from how far the rolled stats sit above their base ranges
   const score = ((stats.hp - 85) / 50 + (stats.spd - 2.4) / 1.8 + (stats.dmg - 0.8) / 0.55 +
     (stats.reach - 0.9) / 0.4 + (stats.aspd - 0.85) / 0.4 + (stats.weight - 0.8) / 0.5) / 6;
-  const rarity = clamp(Math.floor(score * 5), 0, 4);
-  return { name, rarity, stats, special, passive, syn };
+  // cut points give about 25% / 25% / 25% / 19% / 6%
+  const rarity = [0.42, 0.5, 0.58, 0.69].filter(c => score >= c).length;
+  const weapon = rng.pick(WEAPONS).key;
+  return { name, rarity, stats, special, passive, weapon, syn };
 }
 
 /* Accepts only well-formed heroes (used for saves and for data received
@@ -132,8 +136,11 @@ function sanitizeHero(h) {
   if (typeof h.name !== 'string' || h.name.length < 1 || h.name.length > 60) return null;
   const rarity = num(h.rarity, 0, 4);
   if (rarity === null) return null;
+  // saves from before weapons existed get one fixed by the hero's name
+  const weapon = WEAPONS.some(w => w.key === h.weapon) ? h.weapon
+    : WEAPONS[[...h.name].reduce((n, c) => n + c.charCodeAt(0), 0) % WEAPONS.length].key;
   return {
-    name: h.name, rarity, stats, special: h.special, passive: h.passive,
+    name: h.name, rarity, stats, special: h.special, passive: h.passive, weapon,
     syn: { hue, wave: sy.wave, scale: sy.scale, root, shape: sy.shape },
   };
 }

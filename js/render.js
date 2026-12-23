@@ -163,7 +163,7 @@ function drawFighter(ctx, f, t, victory) {
   ctx.translate(f.x, f.y);
   ctx.scale(f.facing, 1);
 
-  if (f.state === 'cast') stamp(ctx, `hsla(${L.hue},100%,66%,1)`, 30, -100, 80 + Math.sin(t * 30) * 6, 0.55);
+  if (f.state === 'cast') stamp(ctx, `hsla(${L.hue},100%,66%,1)`, 46, -98, 46 + Math.sin(t * 30) * 4, 0.4);
 
   ctx.translate(m.dx, m.dy);
   ctx.rotate(m.rot);
@@ -180,7 +180,14 @@ function drawFighter(ctx, f, t, victory) {
     }
     ctx.restore();
   }
+  // the hammer is raised, then slammed; bows and knives stay as posed
+  let turn;
+  if (f.state === 'cast' && f.atk && f.atk.weapon === 'martelo') {
+    if (f.st < 15) m.pose = 'win';
+    else { m.pose = 'crouch'; turn = 55; }
+  }
   const tip = drawSprite(ctx, f.hero, m.pose);
+  drawWeapon(ctx, f.hero, m.pose, SPRITE_H, turn);
 
   ctx.globalCompositeOperation = 'lighter';
   if (f.hero.passive === 'berserk' && f.hp < f.maxHp * 0.35 && !ko) {   // fury: the body burns hot
@@ -196,6 +203,24 @@ function drawFighter(ctx, f, t, victory) {
   // motion smear: a tapered streak of light behind the fist or foot
   if (!victory && !ko && f.state === 'attack' && f.atk && f.st > f.atk.startup && f.st <= f.atk.startup + f.atk.active + 3) {
     smear(ctx, tip[0] - 6, tip[1], L.brutal ? 92 : 70, L.brutal ? 13 : 9, L.hue, 1 - (f.st - f.atk.startup) / (f.atk.active + 5));
+  }
+  if (f.state === 'attack' && f.atk && f.atk.fx && !ko) {   // direct weapon powers
+    const live = f.st - f.atk.startup;
+    if (live > 0 && live <= f.atk.active + 6) {
+      const fade = 1 - (live - 1) / (f.atk.active + 6);
+      if (f.atk.around) {                      // a shockwave on both sides
+        const r = 40 + live * 9;
+        stamp(ctx, `hsla(${L.hue},100%,62%,1)`, 0, -30, r, fade * 0.85);
+        for (const side of [1, -1]) {
+          ctx.save(); ctx.scale(side, 1); smear(ctx, r + 20, -8, r, 16, L.hue, fade); ctx.restore();
+        }
+      } else {                                 // a long lance of energy
+        const far = f.atk.reach * f.hero.stats.reach * weaponOf(f.hero).reach;
+        smear(ctx, far, tip[1], far - 20, 20, L.hue, fade);
+        stamp(ctx, `hsla(${L.hue},100%,70%,1)`, far, tip[1], 30, fade);
+      }
+      ctx.globalAlpha = 1;
+    }
   }
   ctx.globalCompositeOperation = 'source-over';
   if (!ko) drawAura(ctx, f.hero, m.pose, t + f.facing, SPRITE_H, true);
@@ -255,6 +280,7 @@ function drawImpacts(ctx, impacts) {
 }
 
 function drawProj(ctx, p, t) {
+  if (drawWeaponProj(ctx, p, t)) return;
   ctx.save();
   ctx.globalCompositeOperation = 'lighter';
   if (p.kind === 'quake') {
@@ -317,6 +343,10 @@ function drawBar(ctx, f, i, you, wins) {
   const ready = info ? clamp(1 - f.cd / info.cd, 0, 1) : 1;
   ctx.fillStyle = 'rgba(0,0,0,0.6)'; ctx.fillRect(x, y + h + 8, 170, 8);
   ctx.fillStyle = ready >= 1 ? L.glow : L.mainDk; ctx.fillRect(x, y + h + 8, 170 * ready, 8);
+  // weapon power meter
+  const armed = clamp(1 - f.wcd / weaponOf(f.hero).cd, 0, 1);
+  ctx.fillStyle = 'rgba(0,0,0,0.6)'; ctx.fillRect(x + 178, y + h + 8, 170, 8);
+  ctx.fillStyle = armed >= 1 ? '#ffd766' : '#7a6330'; ctx.fillRect(x + 178, y + h + 8, 170 * armed, 8);
 
   // portrait medallion (head close-up)
   ctx.save();
@@ -338,6 +368,8 @@ function drawBar(ctx, f, i, you, wins) {
   };
   label(f.hero.name.toUpperCase() + (you ? '  (VOCÊ)' : ''), tx, 18, '900 15px Impact, sans-serif', '#fff');
   label(`✦ ${info ? info.name : ''}`, tx, 80, '700 13px sans-serif', ready >= 1 ? L.glow : '#9aa2c9');
+  const state = (f.burn > 0 ? '  🔥 queimando' : '') + (f.slow > 0 ? '  ❄ lento' : '');
+  label(`⚔ ${powerName(f.hero)}${state}`, tx, 97, '700 13px sans-serif', f.wcd === 0 ? '#ffd766' : '#9aa2c9');
 
   for (let k = 0; k < ROUNDS_TO_WIN; k++) {
     const cx = left ? 402 - k * 24 : STAGE_W - 402 + k * 24;

@@ -97,7 +97,7 @@
         <button id="btn-quit" class="danger">Desistir</button>
       </div>
     </div>
-    <p class="hint">A/D mover · W pular · S agachar · I bloquear · J leve · K forte · L especial · Esc pausar (contra robô)</p>
+    <p class="hint">A/D mover · W pular · S agachar · I bloquear · J leve · K forte · L especial · U arma · Esc pausar (contra robô)</p>
   </section>
 
   <!-- ============ RESULT ============ -->
@@ -124,9 +124,11 @@
       <h3>Adversário</h3>
       <p><b>Robô:</b> a CPU luta contra você. <b>Código:</b> um anfitrião gera um código, o convidado cola e devolve a resposta; a luta acontece entre os dois computadores, sem servidor. Os códigos contêm endereços de rede: compartilhe só com quem você vai jogar.</p>
       <h3>Controles</h3>
-      <p>A/D mover · W pular · S agachar · I bloquear (agachado bloqueia golpes baixos) · J soco leve · K golpe forte · L especial · S+J chute baixo · S+K rasteira · no ar, J/K chute aéreo.</p>
+      <p>A/D mover · W pular · S agachar · I bloquear (agachado bloqueia golpes baixos) · J soco leve · K golpe forte · L especial · U poder da arma · S+J chute baixo · S+K rasteira · no ar, J/K chute aéreo.</p>
       <h3>Sinestesia</h3>
       <p>Cada herói tem uma cor, um timbre, uma escala e um formato de partícula. Os golpes e o especial dele soam e brilham com essa assinatura.</p>
+      <p>Cada herói carrega uma arma com um bônus próprio. O poder dela (U) muda com o elemento: fogo queima, gelo deixa lento, natureza cura, raio atordoa, água arremessa, magia atrasa recargas e sombra atravessa o Escudo.</p>
+      <p>Vantagem de +15% de dano: Água → Fogo → Gelo → Natureza → Raio → Sombra → Arcano → Água.</p>
       <h3>Vencendo</h3>
       <p>Melhor de três rounds. Vence quem zerar a vida do rival ou tiver mais vida quando o tempo acabar.</p>
     </div>
@@ -136,10 +138,12 @@
 
 <script src="js/core.js"></script>
 <script src="js/heroes.js"></script>
+<script src="js/weapons.js"></script>
 <script src="js/fight.js"></script>
 <script src="js/atlas.js"></script>
 <script src="js/elements.js"></script>
 <script src="js/sprites.js"></script>
+<script src="js/weapondraw.js"></script>
 <script src="js/render.js"></script>
 <script src="js/bot.js"></script>
 <script src="js/net.js"></script>

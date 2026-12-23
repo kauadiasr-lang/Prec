@@ -109,7 +109,7 @@ class Lockstep {
     this.buf = [new Map(), new Map()];
   }
   put(side, f, bits) {
-    if (!this.buf[side].has(f)) this.buf[side].set(f, bits & 255);
+    if (!this.buf[side].has(f)) this.buf[side].set(f, bits & 511);
   }
   has(side, f) { return this.buf[side].has(f); }
   get(side, f) { return this.buf[side].get(f); }

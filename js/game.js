@@ -20,6 +20,7 @@ const KEYMAP = [
   [BTN.LP, ['KeyJ']],
   [BTN.HP, ['KeyK']],
   [BTN.SP, ['KeyL']],
+  [BTN.WP, ['KeyU']],
   [BTN.BL, ['KeyI']],
 ];
 
@@ -133,6 +134,7 @@ function heroCard(h) {
     <div class="special"><b>✦ ${esc(sp.name)}</b> — ${esc(sp.desc)}</div>
     <div class="passive"><b>★ ${esc(pa.name)}</b> — ${esc(pa.desc)}</div>
     <div class="element">${elementOf(h).icon} Elemento ${elementOf(h).name} · ${STYLE_PT[looksOf(h).style]}</div>
+    <div class="weapon"><b>⚔ ${esc(weaponOf(h).name)}</b> — ${esc(weaponOf(h).bonus)}<br><b>U: ${esc(powerName(h))}</b> — ${esc(weaponOf(h).act)}; ${esc(ELEMENT_FX[elementOf(h).key].text)}</div>
     <div class="syn"><span class="swatch"></span>Sinestesia: ${esc(synText(h))}</div>
   </div>`;
 }
