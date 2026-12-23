@@ -318,7 +318,13 @@ function wireNet(peer) {
 }
 
 /* 5-letter rooms (room.js); the long codes below stay as a fallback. */
-const BLOCKED_TEXT = 'A sala foi encontrada, mas as redes não deixaram os aparelhos se ligarem. Coloquem os dois no mesmo Wi-Fi (ou um usa o roteador do celular do outro) e criem uma sala nova.';
+/* The two found each other but no path opened: say what this side can see. */
+async function explainBlocked(peer) {
+  if (G.net !== peer) return;
+  setLobbyStatus('Os dois se acharam, mas a ligação entre eles foi bloqueada. Testando a sua rede…');
+  const result = await testNetwork();
+  if (G.net === peer) setLobbyStatus(`A ligação entre os dois aparelhos foi bloqueada. ${result}`);
+}
 
 async function onRoomCreate() {
   ensureAudio();
@@ -328,7 +334,7 @@ async function onRoomCreate() {
   wireNet(peer);
   setLobbyStatus('Criando sala…');
   peer.onKnock = () => setLobbyStatus('Seu amigo entrou. Ligando os dois aparelhos…');
-  peer.onBlocked = () => setLobbyStatus(BLOCKED_TEXT);
+  peer.onBlocked = () => explainBlocked(peer);
   $('room-code').textContent = '· · · · ·';
   try {
     const code = await peer.create();
@@ -349,7 +355,7 @@ async function onRoomJoin() {
   G.role = 'guest';
   wireNet(peer);
   setLobbyStatus('Procurando a sala…');
-  peer.onBlocked = () => setLobbyStatus(BLOCKED_TEXT);
+  peer.onBlocked = () => explainBlocked(peer);
   const say = text => { if (G.net === peer) setLobbyStatus(text); };
   try {
     await peer.join(code, () => say('Sala não encontrada. Confira as 5 letras.'));
@@ -376,8 +382,10 @@ async function onHost() {
 async function onHostConnect() {
   if (!G.net || G.role !== 'host') { setLobbyStatus('Gere seu código primeiro.'); return; }
   try {
-    await G.net.acceptAnswer($('host-answer').value);
+    const peer = G.net;
+    await peer.acceptAnswer($('host-answer').value);
     setLobbyStatus('Conectando…');
+    setTimeout(() => { if (G.net === peer && !G.started && !(peer.dc && peer.dc.readyState === 'open')) explainBlocked(peer); }, 20000);
   } catch (e) {
     setLobbyStatus('Resposta inválida. Confira se copiou o código inteiro.');
   }
@@ -463,8 +471,10 @@ function onNetClosed() {
     G.finishing = true;
     finishMatch();
   } else if (G.view === 'lobby') {
-    setLobbyStatus('Conexão encerrada.');
     G.netMode = false;
+    // long codes: a connection that dies before the match starts was blocked on the way
+    if (G.net && !G.started && G.net instanceof Peer) explainBlocked(G.net);
+    else setLobbyStatus('Conexão encerrada.');
   }
 }
 

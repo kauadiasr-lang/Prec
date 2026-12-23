@@ -24,14 +24,14 @@ Os dois modos são melhor de três rounds. Vence quem zerar a vida do rival, ou 
 - **Código:** jogo entre dois aparelhos.
   1. Um jogador clica em *Criar sala* e fala as **5 letras** para o amigo.
   2. O amigo digita as letras e clica em *Entrar*.
-  - A sala usa o servidor público do [PeerJS](https://peerjs.com) para os dois se encontrarem. Os endereços de rede dos dois passam por ele, e quando não há caminho direto o PeerJS pode retransmitir a partida. Jogue só com quem você conhece.
+  - A sala usa o servidor público do [PeerJS](https://peerjs.com) para os dois se encontrarem. Os endereços de rede dos dois passam por ele. Jogue só com quem você conhece.
 - **Código longo (sem servidor de salas):** se as 5 letras não funcionarem, abra *Sem servidor* na mesma tela.
   1. O **anfitrião** escolhe o modo, clica em *Gerar meu código* e envia o código ao amigo.
   2. O **convidado** cola o código, clica em *Gerar resposta* e devolve a resposta.
   3. O anfitrião cola a resposta e clica em *Conectar*.
   - A luta usa *lockstep*: cada lado simula a mesma partida a partir dos mesmos dados e das entradas trocadas, então o resultado é idêntico nos dois lados.
   - Os códigos contêm endereços de rede. Compartilhe só com quem você vai jogar.
-  - A conexão usa o servidor STUN público do Google para descobrir endereços. Em redes com NAT muito restritivo a conexão pode falhar, porque o jogo não tem servidor TURN.
+  - A conexão usa o servidor STUN público do Google para descobrir endereços. Em redes com NAT muito restritivo a conexão pode falhar, porque o jogo não vem com servidor TURN. Dá para configurar um em `js/ice.js`.
 
 ## Controles
 
@@ -260,7 +260,7 @@ No celular e no tablet, direcional e botões aparecem na tela. Um controle de vi
 
 Cada classe e cada sinergia tem um fator de força em `js/balance.js`. Ele aumenta ou reduz o dano que o herói causa e recebe, sem mudar o que o poder faz. Acima de 1 fortalece, abaixo de 1 enfraquece.
 
-Os fatores são calculados por `tools/tune.js` com lutas entre robôs, com atributos iguais. Em 60 mil lutas de conferência, todas as classes e sinergias venceram entre 47% e 55%. Passivas e especiais foram ajustados em `PERK` (`js/heroes.js`) com `tools/tune-perks.js`.
+Os fatores são calculados por `tools/tune.js` com lutas entre robôs, com atributos iguais. Em 60 mil lutas de conferência, todas as classes e sinergias venceram entre 45% e 56%. Passivas e especiais foram ajustados em `PERK` (`js/heroes.js`) com `tools/tune-perks.js`.
 
 ```
 node tools/balance.js      # mede as taxas de vitória
