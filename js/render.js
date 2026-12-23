@@ -175,7 +175,7 @@ function drawFighter(ctx, f, t, victory) {
   ctx.scale(m.sx * L.wide, m.sy * L.tall);
   if (f.hidden > 0 && !ko) ctx.globalAlpha = 0.22;            // Espreitadores fade out
   else if (!ko) drawAura(ctx, f.hero, m.pose, t + f.facing, SPRITE_H, false);
-  if (L.swift && !ko && f.state !== 'stun' && (f.state === 'jump' || f.state === 'attack' || Math.abs(f.vx) > 3)) {
+  if ((L.swift || (f.atk && f.atk.name === 'Investida')) && !ko && f.state !== 'stun' && (f.state === 'jump' || f.state === 'attack' || Math.abs(f.vx) > 3)) {
     ctx.save();                              // coloured afterimages behind quick fighters
     ctx.globalCompositeOperation = 'lighter';
     for (let i = 2; i >= 1; i--) {
@@ -221,14 +221,10 @@ function drawFighter(ctx, f, t, victory) {
   ctx.globalCompositeOperation = 'source-over';
   if (!ko && !(f.hidden > 0)) drawAura(ctx, f.hero, m.pose, t + f.facing, SPRITE_H, true);
   if (!ko) { ctx.globalAlpha = 1; drawStatus(ctx, f, t); }
-  if (f.shield > 0) {                        // a bubble of light, brighter at its rim
-    const g = ctx.createRadialGradient(4, -86, 40, 4, -86, 104);
-    g.addColorStop(0, `hsla(${L.hue},100%,70%,0)`);
-    g.addColorStop(0.85, `hsla(${L.hue},100%,70%,0.3)`);
-    g.addColorStop(1, `hsla(${L.hue},100%,80%,0)`);
-    ctx.globalCompositeOperation = 'lighter';
-    ctx.fillStyle = g;
-    ctx.beginPath(); ctx.arc(4, -86, 104, 0, TAU); ctx.fill();
+  if (f.shield > 0 && !ko) drawShieldFx(ctx, f, t);
+  if (f.state === 'attack' && f.atk && !ko) {
+    if (f.atk.name === 'Investida') drawDashFx(ctx, f, t, elementOf(f.hero).key);
+    else if (f.atk.drain) drawDrainFx(ctx, f, t);
   }
   ctx.restore();
 }
@@ -284,27 +280,9 @@ function drawImpacts(ctx, impacts) {
 
 function drawProj(ctx, p, t, m) {
   if (drawArtProj(ctx, p, t, m)) return;
-  ctx.save();
-  ctx.globalCompositeOperation = 'lighter';
-  if (p.kind === 'quake') {
-    for (let i = 0; i < 6; i++) {
-      const x = p.x - Math.sign(p.vx) * i * 13;
-      const h = 30 - i * 4 + Math.sin(t * 34 + i * 2) * 6;
-      stamp(ctx, `hsla(${p.hue},100%,62%,1)`, x, GROUND - h * 0.45, h, 0.9 - i * 0.13);
-      stamp(ctx, 'hsla(0,0%,100%,1)', x, GROUND - 5, 10 - i, 0.8 - i * 0.12);
-    }
-  } else {
-    const dir = Math.sign(p.vx);
-    const g = ctx.createRadialGradient(p.x, p.y, 0, p.x, p.y, p.r * 2.6);
-    g.addColorStop(0, '#ffffff');
-    g.addColorStop(0.35, `hsl(${p.hue},95%,65%)`);
-    g.addColorStop(1, `hsla(${p.hue},95%,50%,0)`);
-    ctx.fillStyle = `hsla(${p.hue},95%,60%,0.45)`;
-    ctx.beginPath(); ctx.moveTo(p.x, p.y - p.r); ctx.lineTo(p.x - dir * (48 + Math.sin(t * 40) * 6), p.y); ctx.lineTo(p.x, p.y + p.r); ctx.fill();
-    ctx.fillStyle = g;
-    ctx.beginPath(); ctx.arc(p.x, p.y, p.r * 2.6, 0, TAU); ctx.fill();
-  }
-  ctx.restore();
+  const el = heroElement(m, p.owner);
+  if (p.kind === 'quake') drawQuake(ctx, p, t, el);
+  else drawOrb(ctx, p, t, el);
 }
 
 /* ---------------- HUD ---------------- */

@@ -315,6 +315,7 @@ js/render.js       Cenários, câmera, efeitos, projéteis e HUD (só visual)
 js/bot.js          CPU local (só gera entradas)
 js/net.js          Conexão P2P com códigos copiar-e-colar e buffers do lockstep
 js/friends.js      Sala com o amigo e revanche
+js/specialsdraw.js Desenho dos seis especiais
 js/room.js         Salas de 5 letras (usa js/vendor/peerjs.min.js, licença MIT)
 js/game.js         Telas, economia, saves, fluxo das partidas e loop principal
 tests/sim-check.js Testes de determinismo e de regras

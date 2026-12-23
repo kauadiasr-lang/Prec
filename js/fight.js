@@ -277,8 +277,10 @@ function startSpecial(m, i) {
     f.shield = PERK.shieldTime;
     castState(f, 30);
   } else if (key === 'blink') {
+    m.events.push({ type: 'fx', kind: 'blink', el: 'sombra', x: f.x, y: f.y });
     f.x = clamp(o.x + (f.x < o.x ? 44 : -44), FIGHTER_W / 2, STAGE_W - FIGHTER_W / 2);
     f.facing = o.x >= f.x ? 1 : -1;
+    m.events.push({ type: 'fx', kind: 'blink', el: 'sombra', x: f.x, y: f.y });
     startMove(f, Object.assign({}, SPECIAL_MOVES.blink, { dmg: PERK.blink }));
   } else {
     startMove(f, Object.assign({}, SPECIAL_MOVES[key], { dmg: PERK[key] })); // dash, drain

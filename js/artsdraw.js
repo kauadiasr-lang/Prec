@@ -378,13 +378,15 @@ function drawArtProj(ctx, p, t, m) {
 
 /* ---------------- one-off effects ---------------- */
 
-const FX_LIFE = { bite: 18, bolt: 16, shatter: 22, ice: 20, heal: 24, splash: 16, gravity: 30, vine: 16, slash: 18, rocks: 30, void: 26, stars: 20, blast: 24 };
+const FX_LIFE = { bite: 18, bolt: 16, shatter: 22, ice: 20, heal: 24, blink: 22, splash: 16, gravity: 30, vine: 16, slash: 18, rocks: 30, void: 26, stars: 20, blast: 24 };
 
 function drawArtFx(ctx, s, t) {
   const k = s.t / FX_LIFE[s.kind];
   ctx.save();
   ctx.globalAlpha = Math.max(0, 1 - k);
-  if (s.kind === 'bolt') {
+  if (s.kind === 'blink') {
+    drawBlinkFx(ctx, s, t, k);
+  } else if (s.kind === 'bolt') {
     bolt(ctx, s.x - 14, -20, s.x, s.y - 60, t, 7); halo(ctx, 'raio', s.x, s.y - 60, 70, 1 - k);
     burstMatter(ctx, 'raio', s.x, s.y - 60, 46, k, t, 6);
   } else if (s.kind === 'slash') {
