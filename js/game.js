@@ -290,6 +290,8 @@ function onStartSetup() {
     return;
   }
   G.versus = opp === 'local';
+  G.training = opp === 'train';
+  $('btn-quit').textContent = G.training ? 'Sair do treino' : 'Desistir';
   if (opp !== 'code') startRobotMatch();
   else {
     closeNet();
@@ -445,6 +447,8 @@ function beginNetMatch(localIdx, mode, seed, heroes) {
     }
   }
   G.netMode = true;
+  G.training = false;
+  $('btn-quit').textContent = 'Desistir';
   G.versus = false;
   G.localIdx = localIdx;
   G.bot = null;
@@ -539,6 +543,19 @@ function takeInput(side = 0) {
   const bits = down | (side ? G.press2 : G.press);
   if (side) G.press2 = 0; else G.press = 0;
   return bits;
+}
+
+/* Training: no clock, nobody falls, and both heal a little after a pause in the action. */
+function keepTraining(m) {
+  if (m.phase !== 'fight') return;
+  m.timer = ROUND_FRAMES;
+  if (m.fighters.some((f, i) => f.hp !== G.trainHp?.[i])) G.trainQuiet = 0;
+  const rest = ++G.trainQuiet > 120;
+  for (const f of m.fighters) {
+    if (rest) f.hp = f.maxHp;
+    else if (f.hp < f.maxHp * 0.15) f.hp = f.maxHp * 0.15;
+  }
+  G.trainHp = m.fighters.map(f => f.hp);
 }
 
 /* ---------------- effects ---------------- */
@@ -704,8 +721,9 @@ function pump(now) {
         G.waiting = false;
       } else {
         const b0 = takeInput();
-        const b1 = G.versus ? takeInput(1) : G.bot.decide(m.fighters[1], m.fighters[0]);
+        const b1 = G.versus ? takeInput(1) : G.training ? 0 : G.bot.decide(m.fighters[1], m.fighters[0]);
         stepMatch(m, [b0, b1]);
+        if (G.training) keepTraining(m);
       }
       G.acc -= STEP_MS;
     }

@@ -21,6 +21,7 @@ Os dois modos são melhor de três rounds. Vence quem zerar a vida do rival, ou 
 ## Adversário
 
 - **Robô:** a CPU luta contra você. No Modo Fixo o robô também recebe um herói sorteado, único em relação ao seu.
+- **Treino:** o rival fica parado, não há tempo e a vida volta sozinha. Para testar os poderes.
 - **Amigo no mesmo computador:** Jogador 1 usa WASD e J K L U I; Jogador 2 usa as setas e o teclado numérico (1 soco, 2 forte, 3 especial, 5 arma, 0 bloqueio), ou dois controles. Funciona sem internet e não gera moedas.
 - **Código:** jogo entre dois aparelhos.
   1. Um jogador clica em *Criar sala* e fala as **5 letras** para o amigo.

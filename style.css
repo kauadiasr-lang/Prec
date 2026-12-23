@@ -180,3 +180,4 @@ body.touch #opp-local { display: none; }
 #v-setup:has(input[value=local]:checked) #level-box { display: none; }
 #intro.duo #intro-art { display: none; }
 #intro.duo #intro-hero { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+#v-setup:has(input[value=train]:checked) #level-box { display: none; }

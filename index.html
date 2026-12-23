@@ -53,6 +53,7 @@
     <fieldset class="opp">
       <legend>Adversário</legend>
       <label><input type="radio" name="opp" value="robot" checked> Robô</label>
+      <label><input type="radio" name="opp" value="train"> Treino (o rival não ataca)</label>
       <label id="opp-local"><input type="radio" name="opp" value="local"> Amigo no mesmo computador</label>
       <label><input type="radio" name="opp" value="code"> Código (jogar com um amigo)</label>
     </fieldset>
@@ -168,6 +169,7 @@
       <p><b>Modo Fixo:</b> você começa com 1000 moedas. Sortear um soldado custa 200. Seu time guarda até 3 soldados; para trocar, apague um. Antes de cada partida escolha um soldado.</p>
       <p><b>Modo Sorte:</b> a cada rodada são sorteados dois heróis novos, um para cada lado. Nenhum herói se repete na mesma partida.</p>
       <h3>Adversário</h3>
+      <p><b>Treino:</b> o rival fica parado e não há tempo, para testar os poderes. Para sair, pause.</p>
       <p><b>Mesmo computador:</b> Jogador 1 usa WASD e J K L U I. Jogador 2 usa as setas e, no teclado numérico, 1 soco, 2 forte, 3 especial, 5 arma, 0 bloqueio (sem teclado numérico: vírgula, ponto, a tecla seguinte, a tecla ao lado do L e Shift direito). Dois controles também funcionam. Se o teclado falhar com muitas teclas juntas, use controles.</p>
       <p><b>Robô:</b> a CPU luta contra você. <b>Código:</b> um jogador cria a sala e passa 5 letras; o outro digita e entra. A luta vai direto entre os dois aparelhos; só o encontro usa um servidor público (PeerJS), por onde passam os endereços de rede dos dois. VPN, firewall ou algumas redes podem bloquear a ligação direta; nesse caso a tela diz o que foi testado. Jogue apenas com quem você conhece.</p>
       <h3>Controles</h3>
