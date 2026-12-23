@@ -649,6 +649,21 @@ function newMenuHeroes() {
   G.menuHeroes = [a, b];
 }
 
+/* What a fighter can do, for the pause screen (luck mode has no other card). */
+function heroSheet(h, mine) {
+  const sp = SPECIALS.find(s => s.key === h.special), pa = PASSIVES.find(p => p.key === h.passive);
+  const art = artOf(h), w = weaponOf(h), syn = synergyOf(h);
+  const power = art.type === 'especial' ? art.desc : `${art.desc} Tecla U: ${powerName(h)}.`;
+  return `<div style="--hue:${h.syn.hue}">
+    <b>${mine ? 'Você · ' : ''}${esc(h.name)}</b>
+    <p><i>L · ${esc(sp.name)}</i> ${esc(sp.desc)}</p>
+    <p><i>U · ${esc(art.cls)}</i> ${esc(power)}</p>
+    <p><i>${raceOf(h).icon} ${esc(raceOf(h).name)} · ${esc(syn.name)}</i> ${esc(syn.desc)}</p>
+    <p><i>Passiva · ${esc(pa.name)}</i> ${esc(pa.desc)}</p>
+    <p><i>Arma · ${esc(w.name)}</i> ${esc(w.bonus)}</p>
+  </div>`;
+}
+
 /* ---------------- wiring ---------------- */
 
 function bindUI() {
@@ -701,6 +716,7 @@ function bindUI() {
   window.addEventListener('keydown', e => {
     if (e.code === 'Escape' && G.view === 'fight' && !G.netMode && G.match && !G.match.over) {
       G.paused = !G.paused;
+      if (G.paused) $('pause-info').innerHTML = G.match.fighters.map((f, i) => heroSheet(f.hero, i === G.localIdx)).join('');
       $('pause').classList.toggle('hidden', !G.paused);
     }
   });
