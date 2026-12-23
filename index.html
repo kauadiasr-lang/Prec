@@ -1,0 +1,193 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>BLADE // REBORN — Procedural Fighting Roguelite</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div id="game-container">
+  <canvas id="game"></canvas>
+
+  <!-- ============ HUD ============ -->
+  <div id="hud" class="hidden">
+    <div id="hud-left">
+      <div id="portrait"><span id="portrait-lvl">1</span></div>
+      <div id="bars">
+        <div class="bar hp-bar"><div id="hp-fill" class="fill"></div><div id="hp-ghost" class="ghost"></div><span id="hp-text" class="bar-text"></span></div>
+        <div class="bar st-bar"><div id="st-fill" class="fill"></div></div>
+        <div class="bar mp-bar"><div id="mp-fill" class="fill"></div></div>
+        <div class="bar xp-bar"><div id="xp-fill" class="fill"></div></div>
+      </div>
+      <div id="buffs"></div>
+    </div>
+    <div id="hud-top">
+      <div id="wave-label"></div>
+      <div id="souls-label">☄ <span id="souls-count">0</span></div>
+    </div>
+    <div id="boss-bar-wrap" class="hidden">
+      <div id="boss-name"></div>
+      <div class="bar boss-bar"><div id="boss-fill" class="fill"></div><div id="boss-ghost" class="ghost"></div></div>
+      <div id="boss-phase"></div>
+    </div>
+    <div id="combo-wrap" class="hidden">
+      <div id="combo-rank">C</div>
+      <div id="combo-count">0 HITS</div>
+      <div id="combo-dmg"></div>
+      <div id="combo-timer"><div id="combo-timer-fill"></div></div>
+    </div>
+    <div id="skill-icons">
+      <div class="skill-icon" id="sk-dash"><span class="sk-key">SHIFT</span><div class="cd-overlay"></div><span class="sk-glyph">⤳</span></div>
+      <div class="skill-icon" id="sk-roll"><span class="sk-key">L</span><div class="cd-overlay"></div><span class="sk-glyph">↻</span></div>
+      <div class="skill-icon" id="sk-skill"><span class="sk-key">E</span><div class="cd-overlay"></div><span class="sk-glyph">✦</span></div>
+      <div class="skill-icon ult" id="sk-ult"><span class="sk-key">R</span><div class="cd-overlay"></div><span class="sk-glyph">☢</span><div class="ult-fill"></div></div>
+    </div>
+    <canvas id="minimap" width="180" height="54"></canvas>
+    <div id="loot-log"></div>
+    <div id="weapon-hud"><div id="weapon-hud-icon"></div><div id="weapon-hud-name"></div></div>
+  </div>
+
+  <!-- ============ MAIN MENU ============ -->
+  <div id="menu-screen" class="screen">
+    <div class="menu-bg-fx"></div>
+    <h1 class="game-title"><span>BLADE</span><em>// REBORN</em></h1>
+    <p class="tagline">Every arena. Every weapon. Every foe. Forged anew.</p>
+    <div class="menu-buttons">
+      <button id="btn-play" class="menu-btn primary">⚔ ENTER THE ARENA</button>
+      <button id="btn-meta" class="menu-btn">☄ SOUL FORGE <span id="menu-souls"></span></button>
+      <button id="btn-help" class="menu-btn">✧ HOW TO FIGHT</button>
+      <button id="btn-settings" class="menu-btn">⚙ SETTINGS</button>
+    </div>
+    <div id="menu-stats"></div>
+  </div>
+
+  <!-- ============ PAUSE ============ -->
+  <div id="pause-screen" class="screen hidden">
+    <h2 class="screen-title">PAUSED</h2>
+    <div class="menu-buttons">
+      <button id="btn-resume" class="menu-btn primary">RESUME</button>
+      <button id="btn-pause-inv" class="menu-btn">INVENTORY [TAB]</button>
+      <button id="btn-pause-skills" class="menu-btn">SKILL TREE [T]</button>
+      <button id="btn-pause-settings" class="menu-btn">SETTINGS</button>
+      <button id="btn-abandon" class="menu-btn danger">ABANDON RUN</button>
+    </div>
+  </div>
+
+  <!-- ============ SETTINGS ============ -->
+  <div id="settings-screen" class="screen hidden">
+    <h2 class="screen-title">SETTINGS</h2>
+    <div class="settings-grid">
+      <label>Master Volume <input type="range" id="set-master" min="0" max="100" value="70"></label>
+      <label>Music Volume <input type="range" id="set-music" min="0" max="100" value="45"></label>
+      <label>Screen Shake <input type="checkbox" id="set-shake" checked></label>
+      <label>Damage Numbers <input type="checkbox" id="set-dmgnum" checked></label>
+    </div>
+    <div class="menu-buttons"><button id="btn-settings-back" class="menu-btn">BACK</button></div>
+  </div>
+
+  <!-- ============ HELP ============ -->
+  <div id="help-screen" class="screen hidden">
+    <h2 class="screen-title">HOW TO FIGHT</h2>
+    <div class="help-cols">
+      <div class="help-col">
+        <h3>MOVEMENT</h3>
+        <p><b>A / D</b> — Move &nbsp; <b>W / Space</b> — Jump</p>
+        <p><b>Shift</b> — Dash (i-frames, cancels attacks)</p>
+        <p><b>L</b> — Dodge Roll (long i-frames)</p>
+        <h3>OFFENSE</h3>
+        <p><b>J</b> — Light Attack (chain combos)</p>
+        <p><b>K</b> — Heavy Attack (hold to CHARGE)</p>
+        <p><b>W + K</b> — Launcher &nbsp; <b>S + K</b> (air) — Ground Slam</p>
+        <p><b>J</b> while sprinting — Running Attack</p>
+        <p><b>J/K</b> in air — Air Attacks</p>
+        <p><b>F</b> — EXECUTE staggered, weakened foes</p>
+      </div>
+      <div class="help-col">
+        <h3>DEFENSE</h3>
+        <p><b>I (hold)</b> — Block. Block at the last instant for a <b>PERFECT BLOCK</b>, then press <b>J</b> to COUNTER.</p>
+        <h3>POWERS</h3>
+        <p><b>E</b> — Elemental Skill (mana)</p>
+        <p><b>R</b> — Ultimate (fill the gauge with combos)</p>
+        <h3>COMBO EXAMPLES</h3>
+        <p>J → J → K &nbsp;|&nbsp; K → Shift → air J</p>
+        <p>W+K → jump → J → S+K</p>
+        <p>Perfect Block → J (counter) → K</p>
+        <p class="hint">Timing beats mashing. Higher combo ranks (C→SSS) multiply your rewards.</p>
+      </div>
+    </div>
+    <div class="menu-buttons"><button id="btn-help-back" class="menu-btn">BACK</button></div>
+  </div>
+
+  <!-- ============ SOUL FORGE (META) ============ -->
+  <div id="meta-screen" class="screen hidden">
+    <h2 class="screen-title">SOUL FORGE</h2>
+    <p class="sub">Permanent upgrades. Souls persist through death. &nbsp;☄ <span id="meta-souls">0</span></p>
+    <div id="meta-grid"></div>
+    <div class="menu-buttons"><button id="btn-meta-back" class="menu-btn">BACK</button></div>
+  </div>
+
+  <!-- ============ INVENTORY ============ -->
+  <div id="inventory-screen" class="screen hidden">
+    <h2 class="screen-title">EQUIPMENT</h2>
+    <div id="inv-layout">
+      <div id="equip-panel">
+        <div id="paperdoll"></div>
+        <div id="equip-slots"></div>
+        <div id="player-stats"></div>
+      </div>
+      <div id="inv-panel">
+        <div id="inv-toolbar">
+          <input type="text" id="inv-search" placeholder="Search...">
+          <select id="inv-filter">
+            <option value="all">All</option><option value="weapon">Weapons</option><option value="armor">Armor</option>
+          </select>
+          <button id="inv-sort-rarity" class="tool-btn">Sort: Rarity</button>
+          <button id="inv-sort-power" class="tool-btn">Sort: Power</button>
+          <button id="inv-salvage" class="tool-btn danger">Salvage Commons</button>
+        </div>
+        <div id="inv-grid"></div>
+      </div>
+    </div>
+    <div class="menu-buttons"><button id="btn-inv-back" class="menu-btn">CLOSE [TAB]</button></div>
+  </div>
+
+  <!-- ============ SKILL TREE ============ -->
+  <div id="skilltree-screen" class="screen hidden">
+    <h2 class="screen-title">SKILL TREE</h2>
+    <p class="sub">Skill points: <span id="sp-count">0</span></p>
+    <div id="skilltree-grid"></div>
+    <div class="menu-buttons"><button id="btn-skills-back" class="menu-btn">CLOSE [T]</button></div>
+  </div>
+
+  <!-- ============ DEATH ============ -->
+  <div id="death-screen" class="screen hidden">
+    <h2 class="screen-title death">YOU DIED</h2>
+    <div id="death-stats"></div>
+    <div class="menu-buttons">
+      <button id="btn-death-retry" class="menu-btn primary">RISE AGAIN</button>
+      <button id="btn-death-menu" class="menu-btn">MAIN MENU</button>
+    </div>
+  </div>
+
+  <!-- ============ VICTORY ============ -->
+  <div id="victory-screen" class="screen hidden">
+    <h2 class="screen-title victory">ARENA CONQUERED</h2>
+    <div id="victory-stats"></div>
+    <div class="menu-buttons">
+      <button id="btn-victory-next" class="menu-btn primary">DESCEND DEEPER ↓</button>
+      <button id="btn-victory-menu" class="menu-btn">MAIN MENU</button>
+    </div>
+  </div>
+
+  <div id="tooltip" class="hidden"></div>
+  <div id="announce" class="hidden"></div>
+</div>
+
+<script src="js/core.js"></script>
+<script src="js/items.js"></script>
+<script src="js/entities.js"></script>
+<script src="js/ui.js"></script>
+<script src="script.js"></script>
+</body>
+</html>
