@@ -49,6 +49,18 @@ Setas também funcionam para mover e agachar.
 
 Cada herói tem uma assinatura: **cor** (matiz), **timbre** (onda do som), **escala** musical e **formato** de partícula. Golpes, o especial e os projéteis dele brilham e soam com essa assinatura, então dá para reconhecer um lutador pelo som e pela cor antes de ver a barra de vida.
 
+## Elemento e aparência
+
+O elemento vem da cor da sinestesia: Fogo, Raio, Natureza, Gelo, Água, Arcano ou Sombra. Cada um tem sua aura (chamas, faíscas, folhas, neve, bolhas, runas, fumaça). A aparência também muda com as características:
+
+- **Raridade:** aura mais forte; a partir de Incomum a roupa é tingida com a cor do elemento; Lendário usa dourado e um segundo anel.
+- **Peso e vida:** corpo mais largo ou mais alto.
+- **Velocidade alta ou Pés leves:** deixa rastros ao se mover.
+- **Dano alto:** rastro de golpe mais grosso.
+- **Fúria:** o corpo pisca em brasa com pouca vida.
+
+São mudanças só visuais; não alteram a simulação.
+
 ## Heróis
 
 - **Atributos sorteados:** vida, velocidade, pulo, dano, alcance, peso e velocidade de ataque.
@@ -64,6 +76,7 @@ style.css          Tema e cartões de herói
 js/core.js         Input, partículas e motor de áudio (WebAudio)
 js/heroes.js       Geração de heróis, RNG com semente e validação
 js/fight.js        Simulação determinística da luta (sem Math.random, relógio ou trigonometria no passo)
+js/elements.js     Elementos e auras (só visual)
 js/sprites.js      Lutadores pintados: poses, cor de cada herói, retratos (só visual)
 js/atlas.js        Tabela de quadros, gerada por tools/cut_sprites.py
 assets/fighters/   Atlas dos 6 lutadores (+ camada do azul que recebe a cor do herói)

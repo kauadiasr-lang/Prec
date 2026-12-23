@@ -132,7 +132,7 @@ function heroCard(h) {
     </div>
     <div class="special"><b>✦ ${esc(sp.name)}</b> — ${esc(sp.desc)}</div>
     <div class="passive"><b>★ ${esc(pa.name)}</b> — ${esc(pa.desc)}</div>
-    <div class="syn">Estilo: ${STYLE_PT[looksOf(h).style]}</div>
+    <div class="element">${elementOf(h).icon} Elemento ${elementOf(h).name} · ${STYLE_PT[looksOf(h).style]}</div>
     <div class="syn"><span class="swatch"></span>Sinestesia: ${esc(synText(h))}</div>
   </div>`;
 }
@@ -475,12 +475,9 @@ function sound(syn, idx, dur, vol) {
   AudioSys.tone(noteFreq(syn, idx), dur, { type: syn.wave, vol, slide: -40 });
 }
 
+/* A few small sparks in the hero's colour; the flash itself is in render.js. */
 function burst(x, y, syn, n) {
-  const col = `hsl(${syn.hue},90%,65%)`;
-  if (syn.shape === 'ring') G.fx.ring(x, y, col, 1.2);
-  else if (syn.shape === 'shard') G.fx.shards(x, y, col, n);
-  else if (syn.shape === 'soft') G.fx.smoke(x, y, Math.ceil(n / 3), `hsla(${syn.hue},80%,60%,0.4)`);
-  else G.fx.sparks(x, y, col, n, 380, { grav: 600 });
+  G.fx.sparks(x, y, `hsl(${syn.hue},100%,70%)`, Math.ceil(n * 0.6), 300, { grav: 700 });
 }
 
 function onEvent(ev) {

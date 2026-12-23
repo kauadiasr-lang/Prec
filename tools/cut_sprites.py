@@ -19,6 +19,10 @@ FIGHTERS = ['ninja', 'monge', 'brigao', 'samurai', 'cavaleiro', 'mistico']
 POSES = ['guard', 'walk', 'punch', 'kick', 'crouch', 'jump', 'block', 'hurt', 'sweep', 'palm', 'win', 'ko']
 
 
+# second sheet: idle breath, walk cycle and the wind-up / recovery of each strike
+EXTRA = ['idle2', 'walk2', 'walk3', 'walk4', 'punchW', 'punchR', 'kickW', 'kickR', 'sweepW', 'palmW', 'jump2', 'hurt2']
+
+
 def key(img):
     rgb = np.asarray(img.convert('RGB')).astype(np.float32)
     border = np.concatenate([rgb[:8].reshape(-1, 3), rgb[-8:].reshape(-1, 3), rgb[:, :8].reshape(-1, 3), rgb[:, -8:].reshape(-1, 3)])
@@ -88,6 +92,9 @@ def figures(rgba):
         line = crop[int(crop.shape[0] * 0.972):]     # drawn ground line: dark navy under the soles
         navy = (line[..., 2].astype(int) > line[..., 0].astype(int) + 18) & (line[..., 2] < 150)
         line[..., 3][navy] = 0
+        foot = crop[int(crop.shape[0] * 0.9):]       # leftover hairline rims of the removed shadow
+        thick = ndimage.binary_opening(foot[..., 3] > 110, structure=np.ones((4, 4)))
+        foot[..., 3][~ndimage.binary_dilation(thick, iterations=2)] = 0
         rows, cols = np.nonzero(crop[..., 3] > 40)
         out.append(crop[rows.min():rows.max() + 1, cols.min():cols.max() + 1])
     return out
@@ -102,20 +109,39 @@ def accent_layer(rgba):
     return np.dstack([grey, grey, grey, weight * rgba[..., 3]]).astype(np.uint8)
 
 
+def cloth_layer(name, rgba):
+    """Grey copy of the neutral cloth (black gi, dark trousers, steel) so the game can dye it."""
+    hsv = np.asarray(Image.fromarray(rgba[..., :3]).convert('HSV')).astype(np.float32)
+    sat, val = hsv[..., 1] / 255, hsv[..., 2] / 255
+    top = 0.82 if name == 'cavaleiro' else 0.48           # the knight's armour is bright steel
+    weight = np.clip((0.34 - sat) / 0.1, 0, 1) * np.clip((val - 0.09) / 0.06, 0, 1) * np.clip((top - val) / 0.08, 0, 1)
+    grey = np.clip(val * (330 if name == 'cavaleiro' else 620) + 30, 0, 255)
+    return np.dstack([grey, grey, grey, weight * rgba[..., 3]]).astype(np.uint8)
+
+
 def main():
     table = {}
     for name in FIGHTERS:
-        sheet = Image.open(ROOT / 'art-src' / f'{name}.png')
-        frames = figures(key(sheet))
+        frames = figures(key(Image.open(ROOT / 'art-src' / f'{name}.png')))
+        poses = list(POSES)
+        extra = ROOT / 'art-src' / f'{name}2.png'          # optional in-between frames
+        if extra.exists():
+            more = figures(key(Image.open(extra)))
+            # the two sheets are drawn at different zooms: match them on the first (guard) figure
+            ratio = frames[0].shape[0] / more[0].shape[0]
+            frames += [np.asarray(Image.fromarray(f).resize((max(1, round(f.shape[1] * ratio)), max(1, round(f.shape[0] * ratio))), Image.LANCZOS)) for f in more]
+            poses += EXTRA
         width = sum(f.shape[1] + 2 for f in frames)
         height = max(f.shape[0] for f in frames)
         atlas = np.zeros((height, width, 4), np.uint8)
         accent = np.zeros_like(atlas)
+        cloth = np.zeros_like(atlas)
         entry, x = {}, 0
-        for pose, f in zip(POSES, frames):
+        for pose, f in zip(poses, frames):
             h, w = f.shape[:2]
             atlas[:h, x:x + w] = f
             accent[:h, x:x + w] = accent_layer(f)
+            cloth[:h, x:x + w] = cloth_layer(name, f)
             columns = np.nonzero(f[..., 3] > 60)[1]
             solid = f[..., 3] > 60
             right = np.nonzero(solid.any(axis=0))[0].max()
@@ -127,6 +153,7 @@ def main():
             x += w + 2
         Image.fromarray(atlas).save(ROOT / 'assets' / 'fighters' / f'{name}.webp', quality=90, method=6)
         Image.fromarray(accent).save(ROOT / 'assets' / 'fighters' / f'{name}_accent.webp', quality=85, method=6)
+        Image.fromarray(cloth).save(ROOT / 'assets' / 'fighters' / f'{name}_cloth.webp', quality=85, method=6)
         table[name] = {'height': entry['guard'][3], 'head': head, 'frames': entry}
         print(name, width, 'x', height, 'guard', entry['guard'][3])
     (ROOT / 'js' / 'atlas.js').write_text(

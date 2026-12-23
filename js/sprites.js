@@ -12,12 +12,12 @@ const STYLE_PT = { ninja: 'Ninja', monge: 'Monge', brigao: 'Brigão', samurai: '
 const SPRITE_H = 168;       // standing height on the stage, in world pixels
 
 const SHEETS = {};
-const SPRITES_READY = Promise.all(STYLES.flatMap(style => ['base', 'accent'].map(layer => new Promise(done => {
+const SPRITES_READY = Promise.all(STYLES.flatMap(style => ['base', 'accent', 'cloth'].map(layer => new Promise(done => {
   const img = new Image();
   (SHEETS[style] = SHEETS[style] || {})[layer] = img;
   img.onload = done;
   img.onerror = () => { console.warn('missing art: ' + img.src); done(); };
-  img.src = `assets/fighters/${style}${layer === 'accent' ? '_accent' : ''}.webp`;
+  img.src = `assets/fighters/${style}${layer === 'base' ? '' : '_' + layer}.webp`;
 }))));
 
 const lookCache = new Map();
@@ -28,9 +28,21 @@ function looksOf(hero) {
   let h = 2166136261;
   for (let i = 0; i < key.length; i++) h = Math.imul(h ^ key.charCodeAt(i), 16777619);
   const hue = hero.syn.hue;
+  const el = elementOf(hero);
+  const st = hero.stats;
   l = {
     style: new Rng(h >>> 0).pick(STYLES),
     hue,
+    element: el,
+    rarity: hero.rarity,
+    // characteristics change the body: heavy fighters are broader, fast ones leave afterimages
+    wide: clamp(0.92 + (st.weight - 0.8) * 0.36, 0.92, 1.1),
+    tall: clamp(0.95 + (st.hp - 85) * 0.0021, 0.95, 1.05),
+    swift: st.spd >= 3.55 || hero.passive === 'swift',
+    brutal: st.dmg >= 1.15,
+    accent: `hsl(${hue},${el.sat}%,${el.light}%)`,
+    // dye for the neutral cloth: none for commons, element colour above that, gold for legends
+    dye: hero.rarity >= 4 ? 'hsl(44,85%,58%)' : hero.rarity >= 1 ? el.cloth : null,
     mainDk: `hsl(${hue},70%,30%)`,
     mainLt: `hsl(${hue},85%,66%)`,
     clothDk: `hsl(${hue},30%,10%)`,
@@ -40,31 +52,90 @@ function looksOf(hero) {
   return l;
 }
 
-/* The style's sheet with its accents painted in the hero's hue. */
+function tintLayer(mask, color) {
+  const layer = document.createElement('canvas');
+  layer.width = mask.naturalWidth; layer.height = mask.naturalHeight;
+  const c = layer.getContext('2d');
+  c.drawImage(mask, 0, 0);
+  c.globalCompositeOperation = 'multiply';
+  c.fillStyle = color;
+  c.fillRect(0, 0, layer.width, layer.height);
+  c.globalCompositeOperation = 'destination-in';
+  c.drawImage(mask, 0, 0);
+  return layer;
+}
+
+/* The style's sheet with cloth and accents dyed for this hero. */
 const tinted = new Map();
 function sheetFor(look) {
-  const key = look.style + '|' + look.hue;
+  const key = look.style + '|' + look.accent + '|' + look.dye;
   let c = tinted.get(key);
   if (c) return c;
-  const { base, accent } = SHEETS[look.style];
-  if (!base.complete || !accent.complete || !base.naturalWidth) return null;
-  const layer = document.createElement('canvas');
-  layer.width = accent.naturalWidth; layer.height = accent.naturalHeight;
-  const a = layer.getContext('2d');
-  a.drawImage(accent, 0, 0);
-  a.globalCompositeOperation = 'multiply';
-  a.fillStyle = `hsl(${look.hue},88%,56%)`;
-  a.fillRect(0, 0, layer.width, layer.height);
-  a.globalCompositeOperation = 'destination-in';
-  a.drawImage(accent, 0, 0);
+  const { base, accent, cloth } = SHEETS[look.style];
+  if ([base, accent, cloth].some(i => !i.complete || !i.naturalWidth)) return null;
   c = document.createElement('canvas');
   c.width = base.naturalWidth; c.height = base.naturalHeight;
   const ctx = c.getContext('2d');
   ctx.drawImage(base, 0, 0);
-  ctx.drawImage(layer, 0, 0);
+  if (look.dye) ctx.drawImage(tintLayer(cloth, look.dye), 0, 0);
+  ctx.drawImage(tintLayer(accent, look.accent), 0, 0);
   if (tinted.size > 24) tinted.delete(tinted.keys().next().value);   // bounded: luck mode makes new heroes
   tinted.set(key, c);
   return c;
+}
+
+/* Light around the silhouette of one frame: the frame flattened to the
+   element colour and blurred. Uses the canvas shadow (works in every
+   browser) with the source drawn off-canvas, so only the blur remains. */
+const HALO_PAD = 34;
+const halos = new Map();
+function haloFor(look, pose) {
+  const key = look.style + '|' + pose + '|' + look.hue;
+  let h = halos.get(key);
+  if (h) return h;
+  const sheet = sheetFor(look);
+  if (!sheet) return null;
+  const info = ATLAS[look.style];
+  const [x, y, w, fh, ax] = info.frames[pose];
+  const c = document.createElement('canvas');
+  c.width = w + HALO_PAD * 2; c.height = fh + HALO_PAD * 2;
+  const g = c.getContext('2d');
+  const far = c.width + 50;
+  g.shadowOffsetX = far;
+  g.shadowColor = `hsl(${look.hue},100%,58%)`;
+  for (const blur of [34, 16]) {
+    g.shadowBlur = blur;
+    g.drawImage(sheet, x, y, w, fh, HALO_PAD - far, HALO_PAD, w, fh);
+  }
+  h = { canvas: c, ax: HALO_PAD + ax, ay: HALO_PAD + fh, standing: info.height };
+  if (halos.size > 60) halos.delete(halos.keys().next().value);
+  halos.set(key, h);
+  return h;
+}
+
+/* A frame flattened to one colour (afterimages). */
+const flats = new Map();
+function drawSilhouette(ctx, hero, pose, height = SPRITE_H) {
+  const look = looksOf(hero);
+  const sheet = sheetFor(look);
+  if (!sheet) return;
+  const key = look.style + '|' + pose + '|' + look.hue;
+  const info = ATLAS[look.style];
+  const [x, y, w, h, ax] = info.frames[pose];
+  let c = flats.get(key);
+  if (!c) {
+    c = document.createElement('canvas');
+    c.width = w; c.height = h;
+    const g = c.getContext('2d');
+    g.drawImage(sheet, x, y, w, h, 0, 0, w, h);
+    g.globalCompositeOperation = 'source-in';
+    g.fillStyle = `hsl(${look.hue},95%,58%)`;
+    g.fillRect(0, 0, w, h);
+    if (flats.size > 40) flats.delete(flats.keys().next().value);
+    flats.set(key, c);
+  }
+  const s = height / info.height;
+  ctx.drawImage(c, -ax * s, -h * s, w * s, h * s);
 }
 
 /* Draws one pose with the feet at (0,0), facing right. Returns the strike point. */
@@ -105,7 +176,9 @@ function paintPortrait(canvas, hero) {
     ctx.translate(w / 2, h - 10);
     ctx.fillStyle = 'rgba(0,0,0,0.5)';
     ctx.beginPath(); ctx.ellipse(0, 0, 70, 9, 0, 0, TAU); ctx.fill();
+    drawAura(ctx, hero, 'guard', 0.7, h - 22, false);
     drawSprite(ctx, hero, 'guard', h - 22);
+    drawAura(ctx, hero, 'guard', 0.7, h - 22, true);
     ctx.restore();
   };
   paint();
@@ -114,16 +187,19 @@ function paintPortrait(canvas, hero) {
 
 /* Which frame a fighter shows, plus a little body motion around it. */
 function poseFor(f, t, victory) {
+  const frames = ATLAS[looksOf(f.hero).style].frames;
+  const has = (name, fallback) => (frames[name] ? name : fallback);
   const m = { pose: 'guard', dx: 0, dy: 0, rot: 0, sx: 1, sy: 1 };
   if (victory) m.pose = 'win';
-  else if (f.state === 'stun') { m.pose = 'hurt'; m.dx = -Math.min(8, f.lock * 0.5); }
-  else if (f.state === 'jump') m.pose = 'jump';
+  else if (f.state === 'stun') { m.pose = f.lock < 7 ? has('hurt2', 'hurt') : 'hurt'; m.dx = -Math.min(8, f.lock * 0.5); }
+  else if (f.state === 'jump') m.pose = f.vy > 1 ? has('jump2', 'jump') : 'jump';
   else if (f.state === 'block') m.pose = f.crouch ? 'crouch' : 'block';
   else if (f.state === 'crouch') m.pose = 'crouch';
   else if (f.state === 'walk') {
-    const step = Math.floor(t * 7) % 2;
-    m.pose = step ? 'walk' : 'guard';
-    m.dy = -Math.abs(Math.sin(t * 7 * Math.PI)) * 4;
+    const cycle = frames.walk4 ? ['walk', 'walk2', 'walk3', 'walk4'] : ['walk', 'guard'];
+    const back = f.vx * f.facing < 0 ? -1 : 1;
+    m.pose = cycle[(((Math.floor(t * 9) * back) % cycle.length) + cycle.length) % cycle.length];
+    m.dy = -Math.abs(Math.sin(t * 9 * Math.PI)) * 3;
   } else if (f.state === 'attack' && f.atk) {
     const a = f.atk;
     const strike = a.name === 'Chute baixo' || a.name === 'Rasteira' ? 'sweep'
@@ -132,17 +208,18 @@ function poseFor(f, t, victory) {
     const low = strike === 'sweep';
     if (f.st <= a.startup) {                       // wind-up: lean back and gather
       const k = f.st / Math.max(1, a.startup);
-      m.pose = low ? 'crouch' : 'guard';
+      m.pose = has(strike + 'W', low ? 'crouch' : 'guard');
       m.dx = -10 * k; m.rot = -0.08 * k; m.sy = 1 - 0.04 * k;
     } else if (f.st <= a.startup + a.active + 5) { // strike: snap forward
       m.pose = strike;
       m.dx = 8;
       if (a.name === 'Chute aéreo') m.rot = 0.3;
-    } else m.pose = low ? 'crouch' : 'guard';
+    } else m.pose = has(strike + 'R', low ? 'crouch' : 'guard');
   } else if (f.state === 'cast') {
-    m.pose = f.hero.special === 'quake' && f.st < 8 ? 'win' : 'palm';
+    m.pose = f.hero.special === 'quake' && f.st < 8 ? 'win' : f.st < 5 ? has('palmW', 'palm') : 'palm';
   } else {                                         // idle: breathing
     const b = Math.sin(t * 3.4 + f.facing);
+    if (b > 0.35) m.pose = has('idle2', 'guard');
     m.sy = 1 + b * 0.012; m.sx = 1 - b * 0.006;
   }
   return m;

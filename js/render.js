@@ -163,83 +163,106 @@ function drawFighter(ctx, f, t, victory) {
   ctx.translate(f.x, f.y);
   ctx.scale(f.facing, 1);
 
-  if (f.shield > 0) {
-    ctx.strokeStyle = L.glow;
-    ctx.fillStyle = `hsla(${L.hue},100%,70%,0.16)`;
-    ctx.lineWidth = 3;
-    ctx.beginPath(); ctx.ellipse(4, -82, 62, 98, 0, 0, TAU); ctx.fill(); ctx.stroke();
-  }
-  if (f.state === 'cast') {
-    const g = ctx.createRadialGradient(10, -95, 5, 10, -95, 120);
-    g.addColorStop(0, `hsla(${L.hue},100%,70%,0.55)`);
-    g.addColorStop(1, `hsla(${L.hue},100%,60%,0)`);
-    ctx.fillStyle = g;
-    ctx.beginPath(); ctx.arc(10, -95, 120, 0, TAU); ctx.fill();
-  }
+  if (f.state === 'cast') stamp(ctx, `hsla(${L.hue},100%,66%,1)`, 30, -100, 80 + Math.sin(t * 30) * 6, 0.55);
 
   ctx.translate(m.dx, m.dy);
   ctx.rotate(m.rot);
-  ctx.scale(m.sx, m.sy);
-  const tip = drawSprite(ctx, f.hero, m.pose);
-  if (f.state === 'stun' && f.lock > 8) {  // white-hot flash on a fresh hit
+  ctx.scale(m.sx * L.wide, m.sy * L.tall);
+  if (!ko) drawAura(ctx, f.hero, m.pose, t + f.facing, SPRITE_H, false);
+  if (L.swift && !ko && f.state !== 'stun' && (f.state === 'jump' || f.state === 'attack' || Math.abs(f.vx) > 3)) {
+    ctx.save();                              // coloured afterimages behind quick fighters
     ctx.globalCompositeOperation = 'lighter';
+    for (let i = 2; i >= 1; i--) {
+      ctx.globalAlpha = 0.2 / i;
+      ctx.translate(-14 * i, 0);
+      drawSilhouette(ctx, f.hero, m.pose);
+      ctx.translate(14 * i, 0);
+    }
+    ctx.restore();
+  }
+  const tip = drawSprite(ctx, f.hero, m.pose);
+
+  ctx.globalCompositeOperation = 'lighter';
+  if (f.hero.passive === 'berserk' && f.hp < f.maxHp * 0.35 && !ko) {   // fury: the body burns hot
+    ctx.globalAlpha = 0.2 + 0.15 * Math.sin(t * 14);
+    drawSprite(ctx, f.hero, m.pose);
+    ctx.globalAlpha = 1;
+  }
+  if (f.state === 'stun' && f.lock > 8) {  // flash on a fresh hit
     ctx.globalAlpha = 0.45;
     drawSprite(ctx, f.hero, m.pose);
     ctx.globalAlpha = 1;
   }
-
-  // strike arc during the active frames
+  // motion smear: a tapered streak of light behind the fist or foot
   if (!victory && !ko && f.state === 'attack' && f.atk && f.st > f.atk.startup && f.st <= f.atk.startup + f.atk.active + 3) {
+    smear(ctx, tip[0] - 6, tip[1], L.brutal ? 92 : 70, L.brutal ? 13 : 9, L.hue, 1 - (f.st - f.atk.startup) / (f.atk.active + 5));
+  }
+  ctx.globalCompositeOperation = 'source-over';
+  if (!ko) drawAura(ctx, f.hero, m.pose, t + f.facing, SPRITE_H, true);
+  if (f.shield > 0) {                        // a bubble of light, brighter at its rim
+    const g = ctx.createRadialGradient(4, -86, 40, 4, -86, 104);
+    g.addColorStop(0, `hsla(${L.hue},100%,70%,0)`);
+    g.addColorStop(0.85, `hsla(${L.hue},100%,70%,0.3)`);
+    g.addColorStop(1, `hsla(${L.hue},100%,80%,0)`);
     ctx.globalCompositeOperation = 'lighter';
-    ctx.strokeStyle = L.glow;
-    ctx.lineCap = 'round';
-    for (let i = 0; i < 3; i++) {
-      ctx.globalAlpha = 0.55 - i * 0.16;
-      ctx.lineWidth = 7 - i * 2;
-      ctx.beginPath();
-      ctx.arc(tip[0] - 30 - i * 6, tip[1], 36 + i * 3, -0.9, 0.9);
-      ctx.stroke();
-    }
-    ctx.globalAlpha = 1;
-    ctx.globalCompositeOperation = 'source-over';
+    ctx.fillStyle = g;
+    ctx.beginPath(); ctx.arc(4, -86, 104, 0, TAU); ctx.fill();
   }
   ctx.restore();
 }
 
+/* A pointed streak ending at (x,y), trailing backwards. */
+function smear(ctx, x, y, len, width, hue, alpha) {
+  if (alpha <= 0) return;
+  for (const [w, color] of [[width, `hsla(${hue},100%,65%,`], [width * 0.35, 'hsla(0,0%,100%,']]) {
+    const g = ctx.createLinearGradient(x - len, y, x + 8, y);
+    g.addColorStop(0, color + '0)');
+    g.addColorStop(1, color + (0.85 * alpha) + ')');
+    ctx.fillStyle = g;
+    ctx.beginPath();
+    ctx.moveTo(x - len, y);
+    ctx.quadraticCurveTo(x - len * 0.25, y - w, x + 8, y);
+    ctx.quadraticCurveTo(x - len * 0.25, y + w, x - len, y);
+    ctx.fill();
+  }
+}
+
+/* Hit flash: a burst of light with a few thin streaks. */
 function drawImpacts(ctx, impacts) {
+  ctx.save();
   ctx.globalCompositeOperation = 'lighter';
   for (let i = impacts.length - 1; i >= 0; i--) {
     const s = impacts[i];
     s.t += 1;
-    if (s.t > 11) { impacts.splice(i, 1); continue; }
-    const k = s.t / 11;
-    const r = (s.big ? 56 : 34) * (0.4 + k);
-    ctx.globalAlpha = 1 - k;
-    ctx.fillStyle = `hsl(${s.hue},100%,72%)`;
-    ctx.beginPath();
-    for (let j = 0; j < 16; j++) {
-      const a = (j / 16) * TAU + s.x;
-      const d = j % 2 ? r * 0.22 : r * (j % 4 ? 0.65 : 1);
-      ctx.lineTo(s.x + Math.cos(a) * d, s.y + Math.sin(a) * d);
+    if (s.t > 10) { impacts.splice(i, 1); continue; }
+    const k = s.t / 10, fade = (1 - k) * (1 - k);
+    const r = s.big ? 62 : 38;
+    stamp(ctx, `hsla(${s.hue},100%,65%,1)`, s.x, s.y, r * (0.7 + k * 0.7), fade);
+    stamp(ctx, 'hsla(0,0%,100%,1)', s.x, s.y, r * 0.45, fade);
+    ctx.globalAlpha = 1;
+    const rays = s.big ? 7 : 5;
+    for (let j = 0; j < rays; j++) {
+      const a = j * (TAU / rays) + s.x * 0.13;
+      const far = r * (0.6 + k * 1.5) * (j % 2 ? 1 : 0.7);
+      ctx.save();
+      ctx.translate(s.x, s.y);
+      ctx.rotate(a);
+      smear(ctx, far, 0, far * 0.55, s.big ? 3.2 : 2.2, s.hue, 1 - k);
+      ctx.restore();
     }
-    ctx.fill();
-    ctx.fillStyle = '#fff';
-    ctx.beginPath(); ctx.arc(s.x, s.y, r * 0.18, 0, TAU); ctx.fill();
   }
-  ctx.globalAlpha = 1;
-  ctx.globalCompositeOperation = 'source-over';
+  ctx.restore();
 }
 
 function drawProj(ctx, p, t) {
   ctx.save();
   ctx.globalCompositeOperation = 'lighter';
   if (p.kind === 'quake') {
-    for (let i = 0; i < 4; i++) {
-      const x = p.x - Math.sign(p.vx) * i * 14, h = 40 - i * 8 + Math.sin(t * 30 + i) * 4;
-      ctx.fillStyle = `hsla(${p.hue},95%,62%,${0.8 - i * 0.18})`;
-      ctx.beginPath();
-      ctx.moveTo(x - 13, GROUND); ctx.lineTo(x - 3, GROUND - h); ctx.lineTo(x + 3, GROUND - h * 0.45); ctx.lineTo(x + 9, GROUND - h * 0.8); ctx.lineTo(x + 14, GROUND);
-      ctx.fill();
+    for (let i = 0; i < 6; i++) {
+      const x = p.x - Math.sign(p.vx) * i * 13;
+      const h = 30 - i * 4 + Math.sin(t * 34 + i * 2) * 6;
+      stamp(ctx, `hsla(${p.hue},100%,62%,1)`, x, GROUND - h * 0.45, h, 0.9 - i * 0.13);
+      stamp(ctx, 'hsla(0,0%,100%,1)', x, GROUND - 5, 10 - i, 0.8 - i * 0.12);
     }
   } else {
     const dir = Math.sign(p.vx);
