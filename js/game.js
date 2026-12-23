@@ -8,7 +8,10 @@ const STEP_MS = 1000 / 60;
 const SAVE_KEY = 'prec_fighters_v1';
 const START_COINS = 1000, ROLL_COST = 200, ROSTER_MAX = 3;
 const WIN_REWARD = 150, LOSS_REWARD = 50;
-const INPUT_DELAY = 3;          // frames of input latency for online play
+// Online input latency in frames. It starts at MIN and grows on its own when the
+// connection is uneven (each side picks its own; the lockstep does not care).
+const DELAY_MIN = 4, DELAY_MAX = 10;
+const WAIT_NOTICE_MS = 700;     // only a real stall is worth telling the player about
 const STALL_LIMIT_MS = 12000;   // no packets for this long => disconnected
 const INPUT = new Input();      // from core.js
 
@@ -437,6 +440,9 @@ function beginNetMatch(localIdx, mode, seed, heroes) {
   G.bot = null;
   G.ls = new Lockstep();
   G.waiting = false;
+  G.stallAt = 0;
+  G.delay = DELAY_MIN;
+  G.smooth = 0;
   G.lastRecv = Date.now();
   G.match = createMatch({ mode, seed: seed >>> 0, heroes: clean });
   beginFight();
@@ -490,7 +496,7 @@ function onNetClosed() {
    once both players' inputs for f are known. */
 function netStep() {
   const m = G.match, ls = G.ls, f = m.frame;
-  while (ls.produced < f + INPUT_DELAY) {
+  while (ls.produced < f + G.delay) {
     ls.produced++;
     const bits = takeInput();
     ls.put(G.localIdx, ls.produced, bits);
@@ -699,12 +705,19 @@ function pump(now) {
     while (G.acc >= STEP_MS && !m.over && guard++ < 6) {
       if (G.netMode) {
         if (!netStep()) {
-          G.waiting = true;
-          G.acc = 0;
+          if (!G.stallAt) {                      // a new stall: buffer a bit more
+            G.stallAt = now;
+            G.delay = Math.min(DELAY_MAX, G.delay + 1);
+            G.smooth = 0;
+          }
+          G.waiting = now - G.stallAt > WAIT_NOTICE_MS;
+          G.acc = Math.min(G.acc, STEP_MS * 8);  // keep the lost time, to catch up
           if (Date.now() - G.lastRecv > STALL_LIMIT_MS) { onNetClosed(); return; }
           break;
         }
         G.waiting = false;
+        G.stallAt = 0;
+        if (++G.smooth > 900) { G.smooth = 0; G.delay = Math.max(DELAY_MIN, G.delay - 1); }
       } else {
         const b0 = takeInput();
         const b1 = G.versus ? takeInput(1) : G.training ? 0 : G.bot.decide(m.fighters[1], m.fighters[0]);

@@ -29,6 +29,9 @@ const PERK = {
   orb: 7.5, quake: 6, blink: 7, dash: 7.5, drain: 22, drainHeal: 1,
   shieldCut: 0.8, shieldTime: 170,
 };
+/* life: everyone's life bar is this many times their Vida, so fights last. */
+const RULES = { life: 2 };
+
 const pct = v => Math.round(v * 100) + '%';
 
 const SPECIALS = [

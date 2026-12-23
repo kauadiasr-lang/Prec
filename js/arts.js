@@ -322,7 +322,7 @@ const ENTITY_AI = {
     p.age++;
     if (p.age % 42 === 0 && Math.abs(d.x - p.x) < 62 && Math.abs(d.y - 84 - p.y) < 70) {
       p.swing = m.frame;
-      if (d.crouch && synergyOf(d.hero).burrow) return;   // Toupeira slips under it
+      if (d.crouch && p.move.zone === 'high') return;      // ducked under it
       applyHit(m, p.owner, 1 - p.owner, p.move, p.dmg);
     }
   },

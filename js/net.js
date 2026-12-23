@@ -99,7 +99,7 @@ class Peer {
   }
 }
 
-/* Input buffers for the lockstep. Each side sends its input INPUT_DELAY
+/* Input buffers for the lockstep. Each side sends its input a few
    frames ahead; a frame is simulated only when both inputs are known. */
 class Lockstep {
   constructor() {

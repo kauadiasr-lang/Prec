@@ -33,9 +33,9 @@ class Bot {
     // defence: guard when the opponent is attacking within range
     const threatening = (opp.state === 'attack' || opp.state === 'cast') && ad < 130;
     if (threatening && r() < 0.3 + 0.25 * this.level) {
-      bits |= BTN.BL;
-      if (opp.atk && opp.atk.zone === 'low') bits |= BTN.D;
-      return bits;
+      if (opp.atk && opp.atk.zone === 'low') return r() < 0.3 ? BTN.U | away : BTN.BL | BTN.D;
+      if (r() < 0.3) return BTN.D;                         // duck under it
+      return BTN.BL;
     }
 
     if (ad > 120) bits |= toward;
@@ -43,6 +43,7 @@ class Bot {
 
     if (ad < 100 && (me.state === 'idle' || me.state === 'walk') && r() < 0.05 * this.level) {
       bits |= r() < 0.4 ? BTN.HP : BTN.LP;
+      if (opp.crouch) bits |= BTN.D;                        // go low on a ducking rival
     }
     if (me.cd === 0 && r() < 0.008 * this.level) bits |= BTN.SP;
     if (me.onGround && me.wcd === 0 && ad < 330 && r() < 0.012 * this.level) bits |= BTN.WP;

@@ -83,7 +83,7 @@ const SYNERGIES = {
   'elfo|mistico': { name: 'Sangue Antigo', desc: 'O efeito do seu elemento dura 50% mais.', fxScale: 1.5 },
 
   /* ---------------- Anão ---------------- */
-  'anao|ninja': { name: 'Toupeira', desc: 'Agachado, desliza por baixo de projéteis.', burrow: true },
+  'anao|ninja': { name: 'Toupeira', desc: 'Anda agachado, escapando de golpes altos e projéteis.', burrow: true },
   'anao|monge': { name: 'Raiz de Pedra', desc: 'Parado, não é empurrado.', anchored: true },
   'anao|brigao': { name: 'Briga de Taverna', desc: 'Golpes de perto causam +25%.',
     boost: (m, a, d, mv, i, src) => (isMelee(src) && Math.abs(a.x - d.x) <= 72 ? 1.25 : 1) },

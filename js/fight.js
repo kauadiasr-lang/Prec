@@ -9,7 +9,7 @@
 const STAGE_W = 960, STAGE_H = 540, GROUND = 430;
 const FIGHTER_W = 56, FIGHTER_H = 118;
 const GRAVITY = 0.62;
-const INTRO_FRAMES = 300, END_FRAMES = 150, ROUND_FRAMES = 3600, ROUNDS_TO_WIN = 2;
+const INTRO_FRAMES = 300, END_FRAMES = 150, ROUND_FRAMES = 5940, ROUNDS_TO_WIN = 2;
 
 /* Input bits sent every frame by each player. */
 const BTN = { L: 1, R: 2, U: 4, D: 8, LP: 16, HP: 32, SP: 64, BL: 128, WP: 256 };
@@ -46,7 +46,7 @@ const WEAPON_MOVES = {
 function newFighter(hero, x, facing) {
   return {
     hero, x, y: GROUND, vx: 0, vy: 0, facing,
-    hp: hero.stats.hp, maxHp: hero.stats.hp,
+    hp: hero.stats.hp * RULES.life, maxHp: hero.stats.hp * RULES.life,
     state: 'idle', lock: 0, atk: null, st: 0, atkHit: false,
     onGround: true, crouch: false, blocking: false,
     cd: 0, wcd: 0, shield: 0, burn: 0, slow: 0, combo: 0, comboT: 0, prevBits: 0,
@@ -135,7 +135,7 @@ function applyHit(m, ai, di, move, raw, src = 'proj') {
   d.hp -= dmg;
   if (d.stone === 0 && !(theirs.unflinching && LIGHT.includes(move.name))) {
     const planted = theirs.anchored && d.onGround && Math.abs(d.vx) < 0.5;
-    d.state = 'stun'; d.lock = move.hstun; d.atk = null; d.down = 0;
+    d.state = 'stun'; d.lock = move.hstun; d.atk = null; d.down = 0; d.crouch = false;
     d.vx = planted ? 0 : a.facing * move.kb / d.hero.stats.weight;
     if (move.freeze) d.frozen = move.freeze;
   }
@@ -174,6 +174,16 @@ function revive(m, i) {
   return true;
 }
 
+/* Ducking goes under high blows thrown from the ground; jumping clears them
+   (a heavy blow still catches a low jump). Air kicks and attacks that sweep
+   all around cannot be ducked. */
+function dodges(a, d, mv) {
+  if (mv.around || mv.dive) return false;
+  if (!a.onGround) return Math.abs(a.y - d.y) > 120;
+  if (d.crouch && mv.zone === 'high') return true;
+  return !d.onGround && d.y < GROUND - (mv.name === 'Golpe forte' ? 100 : 40);
+}
+
 function checkMeleeHit(m, i, mv) {
   const a = m.fighters[i], d = m.fighters[1 - i];
   const w = weaponOf(a.hero);
@@ -182,6 +192,7 @@ function checkMeleeHit(m, i, mv) {
   const hi = mv.around || a.facing > 0 ? a.x + reach : a.x;
   if (d.x + FIGHTER_W / 2 < lo || d.x - FIGHTER_W / 2 > hi) return;
   if (mv.zone === 'low' && !d.onGround) return; // low attacks miss airborne foes
+  if (dodges(a, d, mv)) return;                 // may still connect on a later frame
   a.atkHit = true;
   const open = !d.blocking;
   applyHit(m, i, 1 - i, mv, mv.dmg * a.hero.stats.dmg * w.dmg * berserk(a), 'melee');
@@ -441,7 +452,8 @@ function updateProjectiles(m) {
     }
     if (p.dead || p.noHit || p.done) continue;
     const j = 1 - p.owner, d = m.fighters[j], h = p.h || p.r;
-    if (d.crouch && p.move.zone === 'high' && synergyOf(d.hero).burrow) continue;
+    // ducking goes under anything flying level at head height
+    if (d.crouch && p.move.zone === 'high' && p.vx && !(p.vy > 2)) continue;
     if (Math.abs(d.x - p.x) < FIGHTER_W / 2 + p.r && p.y + h > d.y - FIGHTER_H && p.y - h < d.y) {
       if (p.group) {                                  // one row of spikes hits only once
         for (const q of m.projs) if (q.group === p.group && q.owner === p.owner) q.done = true;
