@@ -19,7 +19,7 @@ const HAND_POSES = ['guard', 'walk', 'punch', 'kick', 'crouch', 'jump', 'block',
 const HOLD = {
   //         guard walk punch kick crouch jump block hurt sweep palm  win
   faca:     [ -20, -15,   0,  -20,  -15,   10,  -75,  50,   20,   -5,  -90],
-  martelo:  [ -68, -62,  -8, -100,  -60,  -55,  -88,  60, -150,  -20,  -90],
+  martelo:  [ -24, -20,  -8, 112,  -22,  -30,  -88,  60, -150,  -20,  -90],
   espada:   [ -58, -52,  -4, -110,  -48,  -40,  -86,  55, -150,  -15,  -90],
   lanca:    [ -14, -10,   0,  -35,  -10,   12,  -80,  35,  -10,   -4,  -88],
   manopla:  [ -48, -45,   0,  -10,  -45,   30,  -55,  60,   30,  -25,  -88],
