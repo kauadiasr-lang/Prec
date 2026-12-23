@@ -143,7 +143,7 @@ A arma e o elemento juntos definem a classe. **Especial** troca o poder da tecla
 
 ## Raças e sinergias
 
-Cada herói sorteia uma raça e um dos seis lutadores. A dupla forma uma sinergia que age sozinha, sem botão. No visual, a raça muda a cor da pele (o cavaleiro de armadura quase não mostra) e o porte: anão é menor, ork e dragão são maiores e o elfo é mais alto e magro. A área de acerto é a mesma para todos.
+Cada herói sorteia uma raça e um dos seis lutadores. A dupla forma uma sinergia que age sozinha, sem botão. No visual, a raça muda a cor da pele (o cavaleiro de armadura quase não mostra) e o porte: anão é menor, ork e dragão são maiores e o elfo é um pouco mais alto. A área de acerto é a mesma para todos.
 
 ### Humano
 

@@ -26,8 +26,8 @@ const RACE_SKIN = {
 
 /* Body size of a race as [width, height]; the others are human-sized.
    Visual only: every fighter keeps the same hit area. */
-const RACE_BUILD = { elfo: [0.93, 1.04], anao: [1.04, 0.8], ork: [1.16, 1.13], dragao: [1.14, 1.16] };
-const BIGGEST = 1.16;
+const RACE_BUILD = { elfo: [1, 1.04], anao: [0.82, 0.8], ork: [1.15, 1.14], dragao: [1.17, 1.16] };
+const BIGGEST = 1.17;
 const buildOf = hero => RACE_BUILD[raceOf(hero).key] || [1, 1];
 
 const lookCache = new Map();
