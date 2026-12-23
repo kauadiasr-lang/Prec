@@ -118,10 +118,18 @@ function show(view) {
   document.querySelectorAll('.screen').forEach(s => s.classList.toggle('active', s.id === 'v-' + view));
 }
 
+function toggleSound(muted = !G.muted) {
+  G.muted = muted;
+  AudioSys.setMaster(muted ? 0 : 0.6);
+  $('btn-sound').textContent = muted ? '🔇' : '🔊';
+  $('btn-sound').setAttribute('aria-pressed', String(muted));
+  try { localStorage.setItem('prec-muted', muted ? '1' : ''); } catch (e) { /* private window: not remembered */ }
+}
+
 function ensureAudio() {
   AudioSys.init();
   AudioSys.resume();
-  AudioSys.setMaster(0.6);
+  AudioSys.setMaster(G.muted ? 0 : 0.6);
   AudioSys.setMusic(0.25);
 }
 
@@ -587,6 +595,7 @@ function onEvent(ev) {
       announce('LUTA!', 0.7);
       break;
     case 'hit':
+      if (ev.combo >= 2) G.calls.push({ text: `${ev.combo} GOLPES`, x: ev.x, y: ev.y - 90, at: performance.now() });
       G.impacts.push({ x: ev.x, y: ev.y, hue: ev.syn.hue, big: ev.big, t: 0 });
       burst(ev.x, ev.y, ev.syn, ev.big ? 22 : 10);
       sound(ev.syn, ev.big ? 0 : 2, ev.big ? 0.22 : 0.12, ev.big ? 0.28 : 0.18);
@@ -724,7 +733,8 @@ function pump(now) {
         if (++G.smooth > 900) { G.smooth = 0; G.delay = Math.max(DELAY_MIN, G.delay - 1); }
       } else {
         const b0 = takeInput();
-        const b1 = G.versus ? takeInput(1) : G.training ? 0 : G.bot.decide(m.fighters[1], m.fighters[0]);
+        // during the presentation the robot is always ready: the player decides
+        const b1 = G.versus ? takeInput(1) : m.phase === 'intro' ? BTN.LP : G.training ? 0 : G.bot.decide(m.fighters[1], m.fighters[0]);
         stepMatch(m, [b0, b1]);
         if (G.training) keepTraining(m);
       }
@@ -815,6 +825,10 @@ function tickHeroIntro() {
   $('intro').classList.toggle('hidden', !on);
   if (!on) return;
   const left = INTRO_FRAMES - m.t;
+  const who = G.versus ? ['J1', 'J2'] : [G.localIdx === 0 ? 'você' : 'amigo', G.localIdx === 1 ? 'você' : 'amigo'];
+  const done = m.ready.map((r, i) => (r ? `${who[i]} ✓` : '')).filter(Boolean);
+  $('intro-skip').textContent = !G.netMode && !G.versus ? 'Aperte soco (J) para começar já'
+    : `Soco (J${G.versus ? ' e 1' : ''}) quando estiver pronto${done.length ? ' · ' + done.join(' · ') : ''}`;
   $('intro-bar').style.width = `${left / INTRO_FRAMES * 100}%`;
   $('intro-count').textContent = Math.ceil(left / 60);
 }
@@ -822,6 +836,12 @@ function tickHeroIntro() {
 /* ---------------- wiring ---------------- */
 
 function bindUI() {
+  let muted = false;
+  try { muted = localStorage.getItem('prec-muted') === '1'; } catch (e) { /* no storage */ }
+  toggleSound(muted);
+  $('btn-sound').addEventListener('click', e => { toggleSound(); e.currentTarget.blur(); });
+  window.addEventListener('keydown', e => { if (e.code === 'KeyM' && e.target.tagName !== 'INPUT' && e.target.tagName !== 'TEXTAREA') toggleSound(); });
+
   const on = (id, fn) => $(id).addEventListener('click', () => { ensureAudio(); fn(); });
 
   on('btn-fixed', () => { G.setupMode = 'fixed'; show('fixed'); renderFixed(); });

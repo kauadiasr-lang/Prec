@@ -192,3 +192,8 @@ body.touch #opp-local { display: none; }
 .mystery small { font: 13px system-ui, sans-serif; color: var(--mute); }
 #room-picker { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; margin-top: 14px; }
 #room-picker button.sel { border-color: var(--gold); color: var(--gold); }
+
+#btn-sound { position: fixed; right: 8px; bottom: 8px; z-index: 20; padding: 4px 9px; font-size: 16px; line-height: 1.4; opacity: .7; }
+#btn-sound:hover, #btn-sound:focus-visible { opacity: 1; }
+body.touch #btn-sound { top: 6px; bottom: auto; }
+#intro #intro-skip { color: #ffcf3a; font-weight: 700; }

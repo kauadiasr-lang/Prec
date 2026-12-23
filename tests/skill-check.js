@@ -40,6 +40,15 @@ const results = vm.runInContext(`(() => {
   check('any jump crosses over the rival', s.a.x > s.d.x && s.a.onGround);
   s = setup(); s.a.x = 400; s.d.x = 456; run(s, 60, BTN.R);
   check('walking does not pass through', s.a.x < s.d.x);
+  s = setup(); run(s, 40, 0, BTN.BL); run(s, 1, BTN.BL, BTN.BL); run(s, 1, BTN.BL | BTN.LP, BTN.BL); run(s, 12, 0, BTN.BL);
+  check('a grab gets through a guard', s.d.hp < s.d.maxHp - 5 && s.d.state === 'stun');
+  s = setup(); run(s, 1, BTN.BL); s.d.x = s.a.x + 55; run(s, 1, BTN.BL | BTN.LP, BTN.U); run(s, 12);
+  check('a jump escapes a grab', s.d.hp === s.d.maxHp);
+  const skip = () => { const t = setup().m; t.phase = 'intro'; t.t = 0; t.ready = [false, false]; return t; };
+  let t = skip(); for (let i = 0; i < 60; i++) stepMatch(t, [BTN.LP, 0]);
+  check('one player alone cannot skip the presentation', t.phase === 'intro' && t.ready[0]);
+  stepMatch(t, [0, BTN.LP]);
+  check('both ready starts the fight', t.phase === 'fight');
   return out;
 })()`, ctx);
 let failed = 0;

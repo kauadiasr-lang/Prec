@@ -34,6 +34,9 @@ class Bot {
     const a = opp.state === 'attack' && opp.atk;
     if (a && opp.st > a.startup + a.active && ad < 100 && me.onGround && r() < 0.12 * this.level) return r() < 0.5 ? BTN.HP : BTN.D | BTN.HP;
 
+    // a rival who just stands guarding gets grabbed
+    if (opp.blocking && ad < 74 && me.onGround && r() < 0.05 * this.level) return BTN.BL | BTN.LP;
+
     // defence: guard when the opponent is attacking within range
     const threatening = (opp.state === 'attack' || opp.state === 'cast') && ad < 130;
     if (threatening && r() < 0.3 + 0.25 * this.level) {

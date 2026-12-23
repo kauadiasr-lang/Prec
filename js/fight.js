@@ -10,6 +10,7 @@ const STAGE_W = 960, STAGE_H = 540, GROUND = 430;
 const FIGHTER_W = 56, FIGHTER_H = 118;
 const GRAVITY = 0.62;
 const INTRO_FRAMES = 600, END_FRAMES = 150, ROUND_FRAMES = 5940, ROUNDS_TO_WIN = 2;
+const INTRO_MIN = 45;                          // no skipping by a key still held from the fight
 
 /* Input bits sent every frame by each player. */
 const BTN = { L: 1, R: 2, U: 4, D: 8, LP: 16, HP: 32, SP: 64, BL: 128, WP: 256 };
@@ -20,6 +21,7 @@ const MOVES = {
   poke:   { name: 'Chute baixo',  startup: 5,  active: 3, rec: 10, dmg: 5,  reach: 54, zone: 'low',  kb: 3, hstun: 14, bstun: 8 },
   heavy:  { name: 'Golpe forte',  startup: 14, active: 4, rec: 22, dmg: 14, reach: 72, zone: 'high', kb: 7, hstun: 24, bstun: 14 },
   sweep:  { name: 'Rasteira',     startup: 11, active: 3, rec: 18, dmg: 10, reach: 70, zone: 'low',  kb: 4, hstun: 20, bstun: 12 },
+  grab:   { name: 'Agarrão',      startup: 7,  active: 2, rec: 22, dmg: 12, reach: 40, zone: 'high', kb: 9, hstun: 30, bstun: 0, grab: true, unblockable: true },
   air:    { name: 'Chute aéreo',  startup: 6,  active: 8, rec: 12, dmg: 9,  reach: 56, zone: 'high', kb: 6, hstun: 14, bstun: 8 },
 };
 const SPECIAL_MOVES = {
@@ -135,7 +137,8 @@ function applyHit(m, ai, di, move, raw, src = 'proj') {
     return;
   }
   if (move.normal) raw *= move.stale;
-  const counter = RULES.skill && src === 'melee' && !blocked && (d.state === 'attack' || d.state === 'cast');
+  if (move.grab) m.events.push({ type: 'call', text: 'AGARRÃO!', x: d.x, y: d.y - FIGHTER_H - 10 });
+  const counter = RULES.skill && src === 'melee' && !move.grab && !blocked && (d.state === 'attack' || d.state === 'cast');
   if (counter) {
     raw *= SKILL.counter;
     m.events.push({ type: 'call', text: 'CONTRA!', x: d.x, y: d.y - FIGHTER_H - 10 });
@@ -204,7 +207,7 @@ function revive(m, i) {
    (a heavy blow still catches a low jump). Air kicks and attacks that sweep
    all around cannot be ducked. */
 function dodges(a, d, mv) {
-  if (mv.around || mv.dive) return false;
+  if (mv.around || mv.dive || mv.grab) return false;
   if (!a.onGround) return Math.abs(a.y - d.y) > 120;
   if (d.crouch && mv.zone === 'high') return true;
   return !d.onGround && d.y < GROUND - (mv.name === 'Golpe forte' ? 100 : 40);
@@ -218,6 +221,7 @@ function checkMeleeHit(m, i, mv) {
   const hi = mv.around || a.facing > 0 ? a.x + reach : a.x;
   if (d.x + FIGHTER_W / 2 < lo || d.x - FIGHTER_W / 2 > hi) return;
   if (mv.zone === 'low' && !d.onGround) return; // low attacks miss airborne foes
+  if (mv.grab && (!d.onGround || d.state === 'stun')) return;   // no grabbing jumpers, no grab combos
   if (dodges(a, d, mv)) return;                 // may still connect on a later frame
   a.atkHit = true;
   const open = !d.blocking;
@@ -410,6 +414,13 @@ function updateFighter(m, i, bits) {
     physics(f);
     return;
   }
+  // Soco with the guard up is a grab: the answer to a rival who only blocks
+  if (f.blocking && (pressed & BTN.LP)) {
+    f.blocking = false; f.guardT = 0; f.vx = 0;
+    startMove(f, MOVES.grab);
+    physics(f);
+    return;
+  }
   if (!f.blocking && (pressed & (BTN.LP | BTN.HP))) {
     let mv;
     if (!f.onGround) mv = MOVES.air;
@@ -548,6 +559,7 @@ function beginRound(m) {
   m.fighters.forEach((f, i) => { const s = synergyOf(f.hero); if (s.start) s.start(m, i); });
   m.timer = ROUND_FRAMES;
   m.phase = 'intro';
+  m.ready = [false, false];
   m.t = 0;
   m.events.push({ type: 'intro', round: m.roundNo });
 }
@@ -600,6 +612,9 @@ function stepMatch(m, inputs) {
   m.frame++;
   if (m.phase === 'intro') {
     m.t++;
+    // once both have had a moment to read, pressing Soco says "ready"; both ready skips the wait
+    for (const i of [0, 1]) if (m.t > INTRO_MIN && (inputs[i] & BTN.LP)) m.ready[i] = true;
+    if (m.ready[0] && m.ready[1]) m.t = INTRO_FRAMES;
     if (m.t >= INTRO_FRAMES) { m.phase = 'fight'; m.t = 0; m.events.push({ type: 'fight' }); }
   } else if (m.phase === 'fight') {
     stepFight(m, inputs);

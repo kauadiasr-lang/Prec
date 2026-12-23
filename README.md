@@ -352,6 +352,7 @@ Os testes de navegador (sorteio, partida contra robô, conexão por código e si
 
 Apertar o mesmo botão sem parar não vence:
 
+- segurando a defesa, o soco vira **agarrão**, que a defesa não segura;
 - o mesmo golpe repetido causa menos dano e atordoa menos;
 - errar um golpe ou bater na defesa deixa você aberto;
 - levantar a guarda bem na hora **apara** o golpe e atordoa o rival;
