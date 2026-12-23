@@ -61,19 +61,85 @@ Cada herói tem uma assinatura: **cor** (matiz), **timbre** (onda do som), **esc
 | Manoplas | Recebe 12% menos dano | Explosão em volta | 4,3 s |
 | Arco | Projéteis +20% de dano | Chuva de flechas no rival | 5 s |
 
-O elemento define o efeito do poder:
-
-| Elemento | Efeito |
-| --- | --- |
-| Fogo | Queima: 6 de dano em 2 s |
-| Gelo | Rival 45% mais lento por 2,5 s |
-| Natureza | Cura metade do dano causado |
-| Raio | Atordoa por mais tempo |
-| Água | Arremessa o rival |
-| Arcano | Atrasa as recargas do rival em 1,5 s |
-| Sombra | +25% de dano e atravessa o Escudo |
+O poder básico da arma (usado pelas classes passivas e de sinergia) ainda leva o efeito do elemento: fogo queima, gelo deixa lento, natureza cura, raio atordoa, água arremessa, arcano atrasa recargas e sombra atravessa o Escudo.
 
 Vantagem de +15% de dano em todos os golpes: Água → Fogo → Gelo → Natureza → Raio → Sombra → Arcano → Água.
+
+## As 42 classes
+
+A arma e o elemento juntos definem a classe. **Especial** troca o poder da tecla U; **Passiva** e **Sinergia** agem sozinhas, e a tecla U usa o poder básico da arma.
+
+### Faca
+
+| Elemento | Classe | Tipo | Efeito |
+| --- | --- | --- | --- |
+| Fogo | Lâminas Incandescentes | Passiva | Facas em brasa: +25% de dano. |
+| Raio | Dançarinos da Faísca | Sinergia | A cada 3 acertos seguidos cai um raio que atordoa. |
+| Natureza | Ferrões da Mata | Passiva | Cada acerto envenena; o veneno acumula até 3 vezes. |
+| Gelo | Sinceros Espirituais | Especial | Arremessa três facas de gelo que deixam o rival lento. |
+| Água | Presas da Maré | Especial | Atira uma faca que vai e volta: acerta na ida e na volta. |
+| Arcano | Ilusionistas do Fio | Especial | Cinco facas flutuam em volta e disparam uma a uma. |
+| Sombra | Carrascos Silenciosos | Sinergia | Golpe pelas costas causa o dobro de dano. |
+
+### Martelo
+
+| Elemento | Classe | Tipo | Efeito |
+| --- | --- | --- | --- |
+| Fogo | Forjadores do Abismo | Especial | Bate no chão e ergue três colunas de lava. |
+| Raio | Arautos do Trovão | Especial | Um relâmpago cai onde o rival está. |
+| Natureza | Guardiões da Raiz | Especial | Raízes brotam sob o rival e o prendem por 1,5 s. |
+| Gelo | Quebra-Geleiras | Especial | Ergue uma fileira de espinhos de gelo (pule para escapar). |
+| Água | Senhores da Enxurrada | Especial | Uma onda gigante varre a arena. |
+| Arcano | Juízes da Gravidade | Especial | Puxa o rival até você e esmaga. |
+| Sombra | Coveiros Noturnos | Sinergia | Rival com menos de 30% de vida recebe +40% de dano. |
+
+### Espada
+
+| Elemento | Classe | Tipo | Efeito |
+| --- | --- | --- | --- |
+| Fogo | Cavaleiros da Brasa | Passiva | Cada golpe forte deixa fogo no chão. |
+| Raio | Espadachins Relâmpago | Especial | Atravessa o rival num corte instantâneo. |
+| Natureza | Paladinos do Carvalho | Passiva | Recupera 15% do dano causado. |
+| Gelo | Sentinelas do Inverno | Sinergia | Bloquear na hora certa congela quem atacou. |
+| Água | Mestres da Correnteza | Sinergia | Cada acerto seguido deixa os golpes 10% mais rápidos. |
+| Arcano | Lâminas Rúnicas | Especial | Uma espada fantasma persegue e golpeia o rival por 3 s. |
+| Sombra | Ceifadores | Especial | Meia-lua escura que atravessa o bloqueio. |
+
+### Lança
+
+| Elemento | Classe | Tipo | Efeito |
+| --- | --- | --- | --- |
+| Fogo | Dragoneiros | Especial | Salta e mergulha em chamas sobre o rival. |
+| Raio | Lanceiros da Tormenta | Especial | Arremessa a lança como um raio pela tela toda. |
+| Natureza | Caçadores de Cipó | Especial | O cipó na ponta puxa o rival para perto. |
+| Gelo | Vigias do Glaciar | Especial | Ergue um muro de gelo que barra projéteis por 5 s. |
+| Água | Tridentes Abissais | Especial | Um redemoinho arrasta e segura o rival. |
+| Arcano | Astrólogos de Guerra | Sinergia | Acertar de longe, com a ponta, reduz suas recargas. |
+| Sombra | Empaladores | Passiva | Golpes de longe causam +30% de dano. |
+
+### Manoplas
+
+| Elemento | Classe | Tipo | Efeito |
+| --- | --- | --- | --- |
+| Fogo | Punhos Vulcânicos | Sinergia | O 4º golpe de um combo explode. |
+| Raio | Punhos Voltaicos | Sinergia | Acertos carregam energia; na 5ª o soco paralisa. |
+| Natureza | Monges da Terra | Especial | Pele de pedra: não recua nem atordoa por 3 s. |
+| Gelo | Colossos de Gelo | Passiva | A armadura de gelo absorve um golpe a cada 6 s. |
+| Água | Punhos da Maré | Especial | Onda em volta que arremessa o rival. |
+| Arcano | Quebra-Feitiços | Sinergia | Socar um projétil o devolve ao rival. |
+| Sombra | Punhos do Vazio | Especial | Some, surge pelas costas e agarra (não dá para bloquear). |
+
+### Arco
+
+| Elemento | Classe | Tipo | Efeito |
+| --- | --- | --- | --- |
+| Fogo | Arqueiros da Fênix | Especial | Flecha em forma de fênix que explode. |
+| Raio | Atiradores do Céu | Especial | Flecha que salta em raios pelo chão da arena. |
+| Natureza | Sentinelas do Bosque | Especial | Planta uma torre de espinhos que atira sozinha. |
+| Gelo | Caçadores Boreais | Especial | Flecha que congela o rival por 1 s. |
+| Água | Arqueiros da Chuva | Especial | Chuva de flechas sobre o rival. |
+| Arcano | Videntes | Passiva | As flechas fazem curva e seguem o rival. |
+| Sombra | Espreitadores | Sinergia | Parado por 2 s fica invisível; o próximo golpe causa o dobro. |
 
 ## Elemento e aparência
 
@@ -104,7 +170,9 @@ js/heroes.js       Geração de heróis, RNG com semente e validação
 js/fight.js        Simulação determinística da luta (sem Math.random, relógio ou trigonometria no passo)
 js/elements.js     Elementos e auras
 js/weapons.js      Regras das armas e dos elementos
-js/weapondraw.js   Desenho das armas e dos poderes
+js/weapondraw.js   Desenho das armas
+js/arts.js         As 42 classes (regras)
+js/artsdraw.js     Visual das classes
 js/sprites.js      Lutadores pintados: poses, cor de cada herói, retratos (só visual)
 js/atlas.js        Tabela de quadros, gerada por tools/cut_sprites.py
 assets/fighters/   Atlas dos 6 lutadores (+ camada do azul que recebe a cor do herói)
@@ -129,6 +197,7 @@ O save antigo do roguelite (`blade_reborn_*`) não é usado mais.
 
 ```
 node tests/sim-check.js
+node tests/classes-check.js
 ```
 
 Verifica que duas simulações com a mesma semente e as mesmas entradas são idênticas (condição do modo online), que o modo sorte gera heróis únicos e iguais nos dois lados, que as partidas terminam e que dados de herói inválidos são rejeitados.

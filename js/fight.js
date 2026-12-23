@@ -37,7 +37,7 @@ function scaleMove(mv, aspd) {
   return Object.assign({}, mv, { startup: s(mv.startup), rec: s(mv.rec) });
 }
 
-/* Weapon powers that strike directly (the others throw things). */
+/* The basic lance and gauntlet powers strike directly (the others throw things). */
 const WEAPON_MOVES = {
   lanca:   { name: 'Estocada', startup: 14, active: 5, rec: 20, dmg: 15, reach: 175, zone: 'high', kb: 8, hstun: 22, bstun: 14 },
   manopla: { name: 'Impacto',  startup: 18, active: 5, rec: 22, dmg: 15, reach: 105, zone: 'low',  kb: 9, hstun: 24, bstun: 14, around: true },
@@ -50,6 +50,8 @@ function newFighter(hero, x, facing) {
     state: 'idle', lock: 0, atk: null, st: 0, atkHit: false,
     onGround: true, crouch: false, blocking: false,
     cd: 0, wcd: 0, shield: 0, burn: 0, slow: 0, combo: 0, comboT: 0, prevBits: 0,
+    root: 0, stone: 0, frozen: 0, zap: 0, poison: 0, poisonT: 0, guardT: 0, armorCd: 0,
+    charge: 0, still: 0, hidden: 0, pullT: 0, pullX: 0,
   };
 }
 
@@ -69,7 +71,8 @@ function physics(f) {
 
 function startMove(f, mv) {
   f.state = 'attack';
-  f.atk = scaleMove(mv, f.hero.stats.aspd * weaponOf(f.hero).aspd);
+  const art = artOf(f.hero);
+  f.atk = scaleMove(mv, f.hero.stats.aspd * weaponOf(f.hero).aspd * (art.haste ? art.haste(f) : 1));
   f.st = 0;
   f.atkHit = false;
 }
@@ -91,33 +94,46 @@ function spawnProj(m, owner, x, y, vx, r, life, move, dmg, hue, kind, extra) {
 function applyHit(m, ai, di, move, raw) {
   if (m.phase !== 'fight') return;
   const a = m.fighters[ai], d = m.fighters[di];
+  const art = artOf(a.hero), guard = artOf(d.hero);
+  if (guard.armor && d.armorCd === 0) {      // ice armour eats the whole hit
+    d.armorCd = guard.armor;
+    fxEvent(m, 'shatter', 'gelo', d.x, d.y - 70);
+    return;
+  }
   if (beats(elementOf(a.hero).key, elementOf(d.hero).key)) raw *= 1.15;
-  const fx = move.fx;   // set only on weapon powers
-  const blocked = d.blocking && (move.zone === 'high' || d.crouch);
+  if (art.boost) raw *= art.boost(a, d, move);
+  const fx = move.fx;   // set on weapon powers
+  const blocked = d.blocking && !move.unblockable && (move.zone === 'high' || d.crouch);
   if (blocked) {
     const chip = Math.max(1, Math.round(raw * 0.12));
     d.hp -= chip;
-    d.state = 'stun'; d.lock = move.bstun; d.atk = null;
-    d.vx = a.facing * 2;
+    if (d.stone === 0) { d.state = 'stun'; d.lock = move.bstun; d.atk = null; d.vx = a.facing * 2; }
     m.events.push({ type: 'block', x: d.x, y: d.y - FIGHTER_H * 0.6, syn: a.hero.syn });
     if (d.hp <= 0) { d.hp = 0; endRound(m, ai, 'ko'); }
+    else if (guard.onGuard) guard.onGuard(m, di, ai);
     return;
   }
   const shield = d.shield > 0 && fx !== 'sombra' ? 0.45 : 1;
   const dmg = Math.max(1, Math.round(raw * shield * weaponOf(d.hero).guard * (fx === 'sombra' ? 1.25 : 1)));
   d.hp -= dmg;
-  d.state = 'stun'; d.lock = move.hstun; d.atk = null;
-  d.vx = a.facing * move.kb / d.hero.stats.weight;
+  if (d.stone === 0) {
+    d.state = 'stun'; d.lock = move.hstun; d.atk = null;
+    d.vx = a.facing * move.kb / d.hero.stats.weight;
+    if (move.freeze) d.frozen = move.freeze;
+  }
+  a.hidden = 0; d.hidden = 0; d.still = 0;
   a.combo++;
   a.comboT = 50;
   if (fx === 'fogo') d.burn = 120;
   else if (fx === 'gelo') d.slow = 150;
   else if (fx === 'natureza') a.hp = Math.min(a.maxHp, a.hp + dmg * 0.5);
-  else if (fx === 'raio') d.lock += 14;
+  else if (fx === 'raio') { d.lock += 14; d.zap = 26; }
   else if (fx === 'agua') d.vx *= 2.4;
   else if (fx === 'arcano') { d.cd += 90; d.wcd += 90; }
   if (move.drain) a.hp = Math.min(a.maxHp, a.hp + dmg * 0.5);
   m.events.push({ type: 'hit', x: d.x, y: d.y - FIGHTER_H * 0.6, dmg, big: move.dmg >= 10, syn: a.hero.syn, combo: a.combo });
+  if (art.onHit && d.hp > 0) art.onHit(m, ai, di, move, dmg);
+  if (m.phase !== 'fight') return;
   if (d.hero.passive === 'thorns' && d.hp > 0) {
     a.hp -= Math.max(1, Math.round(dmg * 0.1));
     if (a.hp <= 0) { a.hp = 0; endRound(m, di, 'ko'); return; }
@@ -134,7 +150,12 @@ function checkMeleeHit(m, i, mv) {
   if (d.x + FIGHTER_W / 2 < lo || d.x - FIGHTER_W / 2 > hi) return;
   if (mv.zone === 'low' && !d.onGround) return; // low attacks miss airborne foes
   a.atkHit = true;
+  const open = !d.blocking;
   applyHit(m, i, 1 - i, mv, mv.dmg * a.hero.stats.dmg * w.dmg * berserk(a));
+  if (mv.pull && open && d.stone === 0 && m.phase === 'fight') {
+    d.pullT = 16; d.pullX = clamp(a.x + a.facing * 62, FIGHTER_W / 2, STAGE_W - FIGHTER_W / 2); d.vx = 0;
+    fxEvent(m, 'vine', 'natureza', a.x + a.facing * 30, a.y - 70, d.x);
+  }
 }
 
 function startSpecial(m, i) {
@@ -163,39 +184,35 @@ function startSpecial(m, i) {
 }
 
 function startWeapon(m, i) {
-  const f = m.fighters[i], o = m.fighters[1 - i];
-  const w = weaponOf(f.hero), el = elementOf(f.hero).key;
-  f.wcd = w.cd;
+  const f = m.fighters[i];
+  const w = weaponOf(f.hero), art = artOf(f.hero);
+  f.wcd = art.cd || w.cd;
   m.events.push({ type: 'cast', key: 'weapon', x: f.x, y: f.y - FIGHTER_H * 0.5, syn: f.hero.syn });
-  const power = f.hero.stats.dmg * w.dmg * berserk(f);
-  const hue = f.hero.syn.hue;
-  if (WEAPON_MOVES[w.key]) {
-    startMove(f, Object.assign({ fx: el }, WEAPON_MOVES[w.key]));
+  if (art.cast) art.cast(m, i, castCtx(m, i));
+  else basicPower(m, i);
+}
+
+/* The weapon's own power, used by the passive and synergy classes. */
+function basicPower(m, i) {
+  const c = castCtx(m, i), f = c.f, o = c.o, key = weaponOf(f.hero).key, el = c.el;
+  if (WEAPON_MOVES[key]) {
+    startMove(f, Object.assign({ fx: el }, WEAPON_MOVES[key]));
     return;
   }
-  const move = (zone, hstun, kb) => ({ zone, hstun, kb, bstun: 9, dmg: 10, fx: el });
-  if (w.key === 'faca') {
-    for (let k = 0; k < 3; k++) {
-      spawnProj(m, i, f.x + f.facing * 30, f.y - 82 + k * 16, f.facing * 10, 7, 100, move('high', 13, 3), 5 * power, hue, 'faca', { delay: 6 + k * 7 });
-    }
-    castState(f, 30);
-    f.atk.weapon = w.key;
-  } else if (w.key === 'martelo') {
-    for (let k = 0; k < 7; k++) {
-      const x = f.x + f.facing * (58 + k * 52);
-      spawnProj(m, i, x, GROUND - 22, 0, 24, 18, move('low', 24, 5), 14 * power, hue, 'espinho', { delay: 16 + k * 5, group: m.frame });
-    }
-    castState(f, 40);
-    f.atk.weapon = w.key;
-  } else if (w.key === 'espada') {
-    spawnProj(m, i, f.x + f.facing * 34, f.y - 62, f.facing * 6, 34, 110, move('high', 20, 7), 14 * power, hue, 'lamina', { delay: 10 });
-    castState(f, 28);
+  const move = (zone, hstun, kb) => mv(zone, hstun, kb, { fx: el });
+  if (key === 'faca') {
+    for (let k = 0; k < 3; k++) c.shoot('faca', f.x + f.facing * 30, f.y - 82 + k * 16, f.facing * 10, 7, 100, move('high', 13, 3), 5 * c.power, { delay: 6 + k * 7 });
+    pose(f, 30);
+  } else if (key === 'martelo') {
+    for (let k = 0; k < 5; k++) c.shoot('espinho', f.x + f.facing * (58 + k * 52), GROUND - 22, 0, 24, 18, move('low', 24, 5), 12 * c.power, { delay: 16 + k * 5, group: m.frame });
+    pose(f, 40, 'martelo');
+  } else if (key === 'espada') {
+    c.shoot('lamina', f.x + f.facing * 34, f.y - 62, f.facing * 6, 34, 110, move('high', 20, 7), 14 * c.power, { delay: 10 });
+    pose(f, 28);
   } else {
-    for (let k = 0; k < 4; k++) {
-      const x = o.x + (k % 2 ? 1 : -1) * k * 16;
-      spawnProj(m, i, x, 20, 0, 11, 60, move('high', 12, 2), 4.5 * power, hue, 'flecha', { delay: 14 + k * 6, vy: 11 });
-    }
-    castState(f, 34);
+    const homing = artOf(f.hero).homing ? 'home' : undefined;
+    for (let k = 0; k < 4; k++) c.shoot('flecha', o.x + (k % 2 ? 1 : -1) * k * 16, 20, 0, 11, 60, move('high', 12, 2), 4.5 * c.power, { delay: 14 + k * 6, vy: 9, ai: homing });
+    pose(f, 34);
   }
 }
 
@@ -219,6 +236,14 @@ function updateFighter(m, i, bits) {
   if (f.hero.passive === 'regen' && f.hp > 0 && f.hp < f.maxHp) f.hp = Math.min(f.maxHp, f.hp + f.maxHp * 0.0005);
 
   if (f.state === 'ko') { f.vx *= 0.9; physics(f); return; }
+  for (const k of ['root', 'stone', 'frozen', 'zap', 'armorCd']) if (f[k] > 0) f[k]--;
+  if (f.poisonT > 0) {
+    f.poisonT--;
+    if (f.poisonT % 40 === 0) tickDamage(m, 1 - i, i, f.poison);
+    if (f.poisonT === 0) f.poison = 0;
+  }
+  if (f.hidden > 0) f.hidden--;
+  if (f.pullT > 0) { f.x += (f.pullX - f.x) / f.pullT; f.pullT--; f.vx = 0; }
 
   if (f.state === 'stun') {
     f.lock--;
@@ -233,7 +258,14 @@ function updateFighter(m, i, bits) {
     f.st++;
     const inWindow = f.st > mv.startup && f.st <= mv.startup + mv.active;
     if (mv.lunge && inWindow) f.vx = f.facing * mv.lunge;
-    else if (f.onGround) f.vx *= 0.8;
+    else if (f.onGround && !(mv.dive && f.st <= mv.startup)) f.vx *= 0.8;
+    if (mv.dive && inWindow && !f.onGround) f.vy = Math.max(f.vy, 11);
+    if (mv.slash && f.st === mv.startup + 1) slashThrough(m, i, mv);
+    if (f.st === mv.startup + 1) {
+      const art = artOf(f.hero);
+      if (art.onSwing && mv.dmg >= 10 && !mv.slash) art.onSwing(m, i);
+    }
+    if (inWindow && f.state === 'attack' && artOf(f.hero).reflect) reflect(m, i, mv);
     if (f.state === 'attack' && !f.atkHit && inWindow) checkMeleeHit(m, i, mv);
     if (f.st >= mv.startup + mv.active + mv.rec) { f.state = 'idle'; f.atk = null; }
     physics(f);
@@ -251,12 +283,17 @@ function updateFighter(m, i, bits) {
   } else {
     f.crouch = false;
   }
+  f.guardT = f.blocking ? f.guardT + 1 : 0;
+  if (artOf(f.hero).stealth) {
+    f.still = bits === 0 && f.onGround ? f.still + 1 : 0;
+    if (f.still === 120) { f.hidden = 300; fxEvent(m, 'void', 'sombra', f.x, f.y - 60); }
+  }
   const dir = (left ? -1 : 0) + (right ? 1 : 0);
   const speed = st.spd * (f.hero.passive === 'swift' ? 1.15 : 1) * (f.slow > 0 ? 0.55 : 1);
-  if (f.onGround) f.vx = (f.blocking || f.crouch) ? 0 : dir * speed;
+  if (f.onGround) f.vx = (f.blocking || f.crouch || f.root > 0) ? 0 : dir * speed;
   else f.vx = dir * speed * 0.85;
 
-  if (f.onGround && up && !f.crouch && !f.blocking) {
+  if (f.onGround && up && !f.crouch && !f.blocking && f.root === 0) {
     f.vy = -st.jump;
     f.onGround = false;
   }
@@ -288,6 +325,32 @@ function updateFighter(m, i, bits) {
   physics(f);
 }
 
+/* A cut that crosses to the other side of the rival. */
+function slashThrough(m, i, move) {
+  const f = m.fighters[i], o = m.fighters[1 - i];
+  const from = f.x, ahead = (o.x - f.x) * f.facing;
+  const lands = ahead > 0 && ahead < 290 && o.y > GROUND - 90;
+  f.x = clamp(lands ? o.x + f.facing * 64 : f.x + f.facing * 210, FIGHTER_W / 2, STAGE_W - FIGHTER_W / 2);
+  fxEvent(m, 'slash', 'raio', from, f.y - 70, f.x);
+  if (lands) applyHit(m, i, 1 - i, move, move.dmg * f.hero.stats.dmg * weaponOf(f.hero).dmg * berserk(f));
+}
+
+/* Punching a thrown thing sends it back. */
+function reflect(m, i, move) {
+  const f = m.fighters[i];
+  for (const p of m.projs) {
+    if (p.owner === i || p.noHit || p.delay > 0 || !p.vx) continue;
+    const ahead = (p.x - f.x) * f.facing;
+    if (ahead < -10 || ahead > move.reach + 40 || p.y > f.y || p.y < f.y - FIGHTER_H - 20) continue;
+    p.owner = i;
+    p.vx = -p.vx; p.vy = -p.vy;
+    if (p.ax) p.ax = -p.ax;
+    p.ai = p.ai === 'boomerang' ? p.ai : undefined;
+    p.life = Math.max(p.life, 80);
+    fxEvent(m, 'stars', 'arcano', p.x, p.y);
+  }
+}
+
 function separate(m) {
   const a = m.fighters[0], b = m.fighters[1];
   const dx = b.x - a.x, ov = FIGHTER_W - Math.abs(dx);
@@ -303,25 +366,40 @@ function separate(m) {
 function updateProjectiles(m) {
   for (const p of m.projs) {
     if (p.dead) continue;
-    if (p.delay > 0) { p.delay--; continue; }   // not out yet: harmless
+    if (p.delay > 0) {                                // not out yet: harmless
+      p.delay--;
+      if (p.ai === 'orbit') ENTITY_AI.orbit(m, p);
+      continue;
+    }
+    if (p.ai) ENTITY_AI[p.ai](m, p);
     p.x += p.vx;
     p.y += p.vy;
     p.life--;
-    if (p.life <= 0 || p.y > GROUND + 8 || p.x < -60 || p.x > STAGE_W + 60) { p.dead = true; continue; }
-    for (let j = 0; j < 2; j++) {
-      if (j === p.owner) continue;
-      const d = m.fighters[j];
-      if (Math.abs(d.x - p.x) < FIGHTER_W / 2 + p.r && p.y + p.r > d.y - FIGHTER_H && p.y - p.r < d.y) {
-        p.dead = true;
-        // one row of spikes hits only once
-        if (p.group) for (const q of m.projs) if (q.group === p.group && q.owner === p.owner) q.dead = true;
-        applyHit(m, p.owner, j, p.move, p.dmg);
-        break;
-      }
+    const out = p.life <= 0 || p.y > GROUND + 8 || p.x < -60 || p.x > STAGE_W + 60;
+    if (out) {
+      p.dead = true;
+      if (p.burst) explode(m, p);
+    }
+    if (p.dead || p.noHit || p.done) continue;
+    const j = 1 - p.owner, d = m.fighters[j], h = p.h || p.r;
+    if (Math.abs(d.x - p.x) < FIGHTER_W / 2 + p.r && p.y + h > d.y - FIGHTER_H && p.y - h < d.y) {
+      if (p.group) {                                  // one row of spikes hits only once
+        for (const q of m.projs) if (q.group === p.group && q.owner === p.owner) q.done = true;
+      } else if (p.pierce) p.done = true;
+      else p.dead = true;
+      applyHit(m, p.owner, j, p.move, p.dmg);
+      if (p.burst) explode(m, p);
     }
     if (m.phase !== 'fight') break;
   }
   m.projs = m.projs.filter(p => !p.dead);
+}
+
+/* The phoenix bursts where it stops. */
+function explode(m, p) {
+  fxEvent(m, 'blast', p.el, p.x, p.y);
+  const d = m.fighters[1 - p.owner];
+  if (Math.abs(d.x - p.x) < 96 && Math.abs(d.y - 60 - p.y) < 90) tickDamage(m, p.owner, 1 - p.owner, Math.max(1, Math.round(p.dmg * 0.6)));
 }
 
 function endRound(m, winner, reason) {

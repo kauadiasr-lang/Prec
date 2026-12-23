@@ -163,12 +163,17 @@ function drawFighter(ctx, f, t, victory) {
   ctx.translate(f.x, f.y);
   ctx.scale(f.facing, 1);
 
-  if (f.state === 'cast') stamp(ctx, `hsla(${L.hue},100%,66%,1)`, 46, -98, 46 + Math.sin(t * 30) * 4, 0.4);
+  if (f.state === 'cast') {                          // glow at the hands
+    ctx.save();
+    stamp(ctx, `hsla(${L.hue},100%,66%,1)`, 46, -98, 46 + Math.sin(t * 30) * 4, 0.4);
+    ctx.restore();
+  }
 
   ctx.translate(m.dx, m.dy);
   ctx.rotate(m.rot);
   ctx.scale(m.sx * L.wide, m.sy * L.tall);
-  if (!ko) drawAura(ctx, f.hero, m.pose, t + f.facing, SPRITE_H, false);
+  if (f.hidden > 0 && !ko) ctx.globalAlpha = 0.22;            // Espreitadores fade out
+  else if (!ko) drawAura(ctx, f.hero, m.pose, t + f.facing, SPRITE_H, false);
   if (L.swift && !ko && f.state !== 'stun' && (f.state === 'jump' || f.state === 'attack' || Math.abs(f.vx) > 3)) {
     ctx.save();                              // coloured afterimages behind quick fighters
     ctx.globalCompositeOperation = 'lighter';
@@ -182,8 +187,8 @@ function drawFighter(ctx, f, t, victory) {
   }
   // the hammer is raised, then slammed; bows and knives stay as posed
   let turn;
-  if (f.state === 'cast' && f.atk && f.atk.weapon === 'martelo') {
-    if (f.st < 15) m.pose = 'win';
+  if ((f.state === 'cast' || f.state === 'attack') && f.atk && f.atk.weapon === 'martelo') {
+    if (f.st < (f.state === 'attack' ? f.atk.startup : 15)) m.pose = 'win';
     else { m.pose = 'crouch'; turn = 55; }
   }
   const tip = drawSprite(ctx, f.hero, m.pose);
@@ -204,26 +209,11 @@ function drawFighter(ctx, f, t, victory) {
   if (!victory && !ko && f.state === 'attack' && f.atk && f.st > f.atk.startup && f.st <= f.atk.startup + f.atk.active + 3) {
     smear(ctx, tip[0] - 6, tip[1], L.brutal ? 92 : 70, L.brutal ? 13 : 9, L.hue, 1 - (f.st - f.atk.startup) / (f.atk.active + 5));
   }
-  if (f.state === 'attack' && f.atk && f.atk.fx && !ko) {   // direct weapon powers
-    const live = f.st - f.atk.startup;
-    if (live > 0 && live <= f.atk.active + 6) {
-      const fade = 1 - (live - 1) / (f.atk.active + 6);
-      if (f.atk.around) {                      // a shockwave on both sides
-        const r = 40 + live * 9;
-        stamp(ctx, `hsla(${L.hue},100%,62%,1)`, 0, -30, r, fade * 0.85);
-        for (const side of [1, -1]) {
-          ctx.save(); ctx.scale(side, 1); smear(ctx, r + 20, -8, r, 16, L.hue, fade); ctx.restore();
-        }
-      } else {                                 // a long lance of energy
-        const far = f.atk.reach * f.hero.stats.reach * weaponOf(f.hero).reach;
-        smear(ctx, far, tip[1], far - 20, 20, L.hue, fade);
-        stamp(ctx, `hsla(${L.hue},100%,70%,1)`, far, tip[1], 30, fade);
-      }
-      ctx.globalAlpha = 1;
-    }
-  }
   ctx.globalCompositeOperation = 'source-over';
-  if (!ko) drawAura(ctx, f.hero, m.pose, t + f.facing, SPRITE_H, true);
+  if (f.state === 'attack' && !ko) drawStrike(ctx, f, t, tip[1]);
+  ctx.globalCompositeOperation = 'source-over';
+  if (!ko && !(f.hidden > 0)) drawAura(ctx, f.hero, m.pose, t + f.facing, SPRITE_H, true);
+  if (!ko) { ctx.globalAlpha = 1; drawStatus(ctx, f, t); }
   if (f.shield > 0) {                        // a bubble of light, brighter at its rim
     const g = ctx.createRadialGradient(4, -86, 40, 4, -86, 104);
     g.addColorStop(0, `hsla(${L.hue},100%,70%,0)`);
@@ -259,6 +249,12 @@ function drawImpacts(ctx, impacts) {
   for (let i = impacts.length - 1; i >= 0; i--) {
     const s = impacts[i];
     s.t += 1;
+    if (s.kind) {                                  // class effect
+      if (s.t > FX_LIFE[s.kind]) impacts.splice(i, 1);
+      else drawArtFx(ctx, s, s.t / 60 + s.x);
+      ctx.globalCompositeOperation = 'lighter';
+      continue;
+    }
     if (s.t > 10) { impacts.splice(i, 1); continue; }
     const k = s.t / 10, fade = (1 - k) * (1 - k);
     const r = s.big ? 62 : 38;
@@ -279,8 +275,8 @@ function drawImpacts(ctx, impacts) {
   ctx.restore();
 }
 
-function drawProj(ctx, p, t) {
-  if (drawWeaponProj(ctx, p, t)) return;
+function drawProj(ctx, p, t, m) {
+  if (drawArtProj(ctx, p, t, m)) return;
   ctx.save();
   ctx.globalCompositeOperation = 'lighter';
   if (p.kind === 'quake') {
@@ -344,7 +340,7 @@ function drawBar(ctx, f, i, you, wins) {
   ctx.fillStyle = 'rgba(0,0,0,0.6)'; ctx.fillRect(x, y + h + 8, 170, 8);
   ctx.fillStyle = ready >= 1 ? L.glow : L.mainDk; ctx.fillRect(x, y + h + 8, 170 * ready, 8);
   // weapon power meter
-  const armed = clamp(1 - f.wcd / weaponOf(f.hero).cd, 0, 1);
+  const armed = clamp(1 - f.wcd / (artOf(f.hero).cd || weaponOf(f.hero).cd), 0, 1);
   ctx.fillStyle = 'rgba(0,0,0,0.6)'; ctx.fillRect(x + 178, y + h + 8, 170, 8);
   ctx.fillStyle = armed >= 1 ? '#ffd766' : '#7a6330'; ctx.fillRect(x + 178, y + h + 8, 170 * armed, 8);
 
@@ -368,8 +364,8 @@ function drawBar(ctx, f, i, you, wins) {
   };
   label(f.hero.name.toUpperCase() + (you ? '  (VOCÊ)' : ''), tx, 18, '900 15px Impact, sans-serif', '#fff');
   label(`✦ ${info ? info.name : ''}`, tx, 80, '700 13px sans-serif', ready >= 1 ? L.glow : '#9aa2c9');
-  const state = (f.burn > 0 ? '  🔥 queimando' : '') + (f.slow > 0 ? '  ❄ lento' : '');
-  label(`⚔ ${powerName(f.hero)}${state}`, tx, 97, '700 13px sans-serif', f.wcd === 0 ? '#ffd766' : '#9aa2c9');
+  const state = (f.burn > 0 ? '  🔥 queimando' : '') + (f.slow > 0 ? '  ❄ lento' : '') + (f.root > 0 ? '  🌿 preso' : '') + (f.poison > 0 ? `  ☠ veneno ×${f.poison}` : '');
+  label(`⚔ ${className(f.hero)}${state}`, tx, 97, '700 13px sans-serif', f.wcd === 0 ? '#ffd766' : '#9aa2c9');
 
   for (let k = 0; k < ROUNDS_TO_WIN; k++) {
     const cx = left ? 402 - k * 24 : STAGE_W - 402 + k * 24;
@@ -425,7 +421,7 @@ function drawFight(ctx, view, t) {
   // the attacker is drawn on top
   const order = m.fighters[0].state === 'attack' ? [1, 0] : [0, 1];
   for (const i of order) drawFighter(ctx, m.fighters[i], t, i === winner && m.t > 30);
-  for (const p of m.projs) drawProj(ctx, p, t);
+  for (const p of m.projs) drawProj(ctx, p, t, m);
   view.fx.draw(ctx);
   drawImpacts(ctx, view.impacts);
   ctx.restore();

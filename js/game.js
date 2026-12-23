@@ -134,7 +134,8 @@ function heroCard(h) {
     <div class="special"><b>✦ ${esc(sp.name)}</b> — ${esc(sp.desc)}</div>
     <div class="passive"><b>★ ${esc(pa.name)}</b> — ${esc(pa.desc)}</div>
     <div class="element">${elementOf(h).icon} Elemento ${elementOf(h).name} · ${STYLE_PT[looksOf(h).style]}</div>
-    <div class="weapon"><b>⚔ ${esc(weaponOf(h).name)}</b> — ${esc(weaponOf(h).bonus)}<br><b>U: ${esc(powerName(h))}</b> — ${esc(weaponOf(h).act)}; ${esc(ELEMENT_FX[elementOf(h).key].text)}</div>
+    <div class="weapon"><b>⚔ ${esc(weaponOf(h).name)}</b> — ${esc(weaponOf(h).bonus)}</div>
+    <div class="klass"><b>${esc(className(h))}</b> <i>${TYPE_PT[artOf(h).type]}</i><br>${esc(artOf(h).desc)}${artOf(h).cast ? ' <b>(U)</b>' : `<br><b>U: ${esc(powerName(h))}</b> — ${esc(weaponOf(h).act)}; ${esc(ELEMENT_FX[elementOf(h).key].text)}`}</div>
     <div class="syn"><span class="swatch"></span>Sinestesia: ${esc(synText(h))}</div>
   </div>`;
 }
@@ -500,6 +501,11 @@ function onEvent(ev) {
       G.impacts.push({ x: ev.x, y: ev.y, hue: 210, big: false, t: 0 });
       burst(ev.x, ev.y, ev.syn, 6);
       AudioSys.block();
+      break;
+    case 'fx':
+      G.impacts.push({ kind: ev.kind, el: ev.el, x: ev.x, y: ev.y, x2: ev.x2, t: 0 });
+      G.shake = Math.max(G.shake, 3);
+      sound(G.match.fighters[0].hero.syn, 4, 0.08, 0.2);
       break;
     case 'cast':
       burst(ev.x, ev.y, ev.syn, 14);

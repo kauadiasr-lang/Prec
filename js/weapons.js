@@ -32,3 +32,4 @@ const beats = (a, b) => ELEMENT_CYCLE[(ELEMENT_CYCLE.indexOf(a) + 1) % ELEMENT_C
 
 const weaponOf = hero => WEAPONS.find(w => w.key === hero.weapon) || WEAPONS[0];
 const powerName = hero => `${weaponOf(hero).power} de ${ELEMENT_FX[elementOf(hero).key].noun}`;
+const className = hero => artOf(hero).cls;

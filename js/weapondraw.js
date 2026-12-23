@@ -189,73 +189,13 @@ function drawWeapon(ctx, hero, pose, height = SPRITE_H, turn) {
   const radius = Math.round(info.height * 0.058);        // about one fist
   if (key === 'manopla') {                               // worn over the hand, not held
     stampWeapon(ctx, key, look.hue, x, y, angle, unit);
+    if (!artOf(hero).cast) imbue(ctx, elementOf(hero).key, key, x, y, angle, unit, performance.now() / 1000);
     return;
   }
   stampWeapon(ctx, key, look.hue, x, y, angle, unit);
+  if (!artOf(hero).cast) imbue(ctx, elementOf(hero).key, key, x, y, angle, unit, performance.now() / 1000);
   ctx.save();
   ctx.beginPath(); ctx.arc(x, y, radius * s * 0.82, 0, TAU); ctx.clip();
   drawSprite(ctx, hero, pose, height);
   ctx.restore();
-}
-
-/* ---------------- powers ---------------- */
-
-/* One cluster of crystals bursting from the floor. */
-function drawSpikes(ctx, p) {
-  const age = 18 - p.life;                               // 0 → 17
-  const grow = Math.min(1, age / 4) * Math.min(1, p.life / 5);
-  if (grow <= 0) return;
-  stamp(ctx, `hsla(${p.hue},100%,65%,1)`, p.x, GROUND - 6, 34, 0.55 * grow);
-  ctx.globalAlpha = 1;
-  ctx.lineJoin = 'round';
-  for (const [dx, h, w, lean] of [[-13, 38, 8, -9], [14, 46, 9, 10], [0, 68, 12, Math.sign(p.x % 7 - 3) * 4]]) {
-    const top = [p.x + dx + lean, GROUND - h * grow];
-    const g = ctx.createLinearGradient(p.x + dx, GROUND, top[0], top[1]);
-    g.addColorStop(0, `hsl(${p.hue},75%,28%)`);
-    g.addColorStop(0.6, `hsl(${p.hue},90%,62%)`);
-    g.addColorStop(1, '#ffffff');
-    ctx.beginPath(); ctx.moveTo(p.x + dx - w, GROUND + 4); ctx.lineTo(...top); ctx.lineTo(p.x + dx + w, GROUND + 4); ctx.closePath();
-    ctx.fillStyle = g; ctx.fill();
-    ctx.strokeStyle = `hsl(${p.hue},60%,16%)`; ctx.lineWidth = 1.5; ctx.stroke();
-    ctx.beginPath(); ctx.moveTo(p.x + dx - w * 0.3, GROUND); ctx.lineTo(...top);   // lit ridge
-    ctx.strokeStyle = 'rgba(255,255,255,0.7)'; ctx.lineWidth = 1.2; ctx.stroke();
-  }
-}
-
-/* Returns true if it drew this projectile. */
-function drawWeaponProj(ctx, p, t) {
-  if (!['faca', 'flecha', 'lamina', 'espinho'].includes(p.kind)) return false;
-  if (p.delay > 0) return true;
-  ctx.save();
-  const col = `hsla(${p.hue},100%,65%,1)`;
-  const dir = Math.sign(p.vx) || 1;
-  if (p.kind === 'espinho') drawSpikes(ctx, p);
-  else if (p.kind === 'faca') {
-    ctx.globalCompositeOperation = 'lighter';
-    ctx.save(); ctx.translate(p.x, p.y); ctx.scale(dir, 1); smear(ctx, 0, 0, 66, 7, p.hue, 0.8); ctx.restore();
-    stamp(ctx, col, p.x, p.y, 18, 0.7);
-    ctx.globalCompositeOperation = 'source-over'; ctx.globalAlpha = 1;
-    stampWeapon(ctx, 'faca', p.hue, p.x - dir * 16, p.y, dir > 0 ? 0 : Math.PI);
-  } else if (p.kind === 'flecha') {
-    ctx.globalCompositeOperation = 'lighter';
-    ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(Math.PI / 2); smear(ctx, 0, 0, 80, 7, p.hue, 0.8); ctx.restore();
-    stamp(ctx, col, p.x, p.y, 18, 0.8);
-    ctx.globalCompositeOperation = 'source-over'; ctx.globalAlpha = 1;
-    ctx.translate(p.x, p.y); ctx.rotate(Math.PI / 2);
-    ctx.fillStyle = '#c9a06a'; ctx.fillRect(-34, -1.5, 34, 3);
-    part(ctx, [[-2, -5], [11, 0], [-2, 5]], STEEL[0], [[box(-2, 0, 11, 5), STEEL[2]]]);
-    part(ctx, [[-36, -6], [-26, 0], [-36, 6], [-31, 0]], `hsl(${p.hue},95%,62%)`);
-  } else {                                               // blade wave
-    ctx.globalCompositeOperation = 'lighter';
-    ctx.translate(p.x, p.y); ctx.scale(dir, 1);
-    stamp(ctx, col, -6, 0, 58, 0.55);
-    for (const [r, alpha, color] of [[52, 0.9, `hsl(${p.hue},100%,62%)`], [46, 1, '#ffffff']]) {
-      ctx.globalAlpha = alpha; ctx.fillStyle = color;
-      ctx.beginPath();
-      ctx.moveTo(-18, -r); ctx.quadraticCurveTo(r * 0.9, 0, -18, r); ctx.quadraticCurveTo(r * (color === '#ffffff' ? 0.62 : 0.2), 0, -18, -r);
-      ctx.fill();
-    }
-  }
-  ctx.restore();
-  return true;
 }
