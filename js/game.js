@@ -321,7 +321,7 @@ function closeNet() {
 function wireNet(peer) {
   peer.onOpen = () => {
     setLobbyStatus('Conectado! Iniciando partida…');
-    peer.send({ t: 'hello', hero: G.setupMode === 'fixed' ? sanitizeHero(G.picked) : null });
+    peer.send({ t: 'hello', v: GAME_VERSION, hero: G.setupMode === 'fixed' ? sanitizeHero(G.picked) : null });
   };
   peer.onMessage = onNetMessage;
   peer.onClose = onNetClosed;
@@ -459,6 +459,14 @@ function onNetMessage(msg) {
   if (!msg || typeof msg !== 'object') return;
   G.lastRecv = Date.now();
   if (msg.t === 'hello' && G.role === 'host' && !G.started) {
+    if (msg.v !== GAME_VERSION) {
+      const reason = 'Os dois estão com versões diferentes do jogo. Atualizem a página (Ctrl + F5) e criem uma sala nova.';
+      G.net.send({ t: 'abort', reason });
+      setLobbyStatus(reason);
+      G.net.onClose = null;                      // keep this message on screen
+      setTimeout(closeNet, 500);                 // let the message leave first
+      return;
+    }
     G.started = true;
     hostStart(msg);
   } else if (msg.t === 'start' && G.role === 'guest') {

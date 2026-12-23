@@ -266,6 +266,7 @@ Os fatores são calculados por `tools/tune.js` com lutas entre robôs, com atrib
 ```
 node tools/balance.js      # mede as taxas de vitória
 node tools/tune.js         # recalcula os fatores
+python3 tools/stamp.py     # depois de mudar GAME_VERSION em js/ice.js
 ```
 
 ## Elemento e aparência
