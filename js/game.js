@@ -318,6 +318,8 @@ function wireNet(peer) {
 }
 
 /* 5-letter rooms (room.js); the long codes below stay as a fallback. */
+const BLOCKED_TEXT = 'A sala foi encontrada, mas as redes não deixaram os aparelhos se ligarem. Coloquem os dois no mesmo Wi-Fi (ou um usa o roteador do celular do outro) e criem uma sala nova.';
+
 async function onRoomCreate() {
   ensureAudio();
   closeNet();
@@ -325,6 +327,8 @@ async function onRoomCreate() {
   G.role = 'host';
   wireNet(peer);
   setLobbyStatus('Criando sala…');
+  peer.onKnock = () => setLobbyStatus('Seu amigo entrou. Ligando os dois aparelhos…');
+  peer.onBlocked = () => setLobbyStatus(BLOCKED_TEXT);
   $('room-code').textContent = '· · · · ·';
   try {
     const code = await peer.create();
@@ -345,10 +349,10 @@ async function onRoomJoin() {
   G.role = 'guest';
   wireNet(peer);
   setLobbyStatus('Procurando a sala…');
+  peer.onBlocked = () => setLobbyStatus(BLOCKED_TEXT);
   const say = text => { if (G.net === peer) setLobbyStatus(text); };
   try {
     await peer.join(code, () => say('Sala não encontrada. Confira as 5 letras.'));
-    setTimeout(() => { if (!G.netMode && peer.conn && !peer.conn.open && $('lobby-status').textContent === 'Procurando a sala…') say('Não consegui conectar. Confira as letras ou peça uma sala nova.'); }, 15000);
   } catch (e) {
     say('Não consegui falar com o servidor de salas. Tente de novo ou use o código longo abaixo.');
   }
