@@ -121,7 +121,7 @@ const camera = { zoom: 1.3, x: STAGE_W / 2 };
 function updateCamera(fighters) {
   const [a, b] = fighters;
   const spread = Math.abs(a.x - b.x);
-  const zoom = clamp(760 / (spread + 260), 1.1, 1.65);
+  const zoom = clamp(760 / (spread + 280), 1.08, 1.5);
   camera.zoom += (zoom - camera.zoom) * 0.08;
   const half = STAGE_W / (2 * camera.zoom);
   const x = clamp((a.x + b.x) / 2, half, STAGE_W - half);
@@ -137,56 +137,67 @@ function applyCamera(ctx) {
 
 /* ---------------- fighters ---------------- */
 
-const poseCache = new WeakMap();
+const koClock = new WeakMap();
 
 function drawFighter(ctx, f, t, victory) {
-  let c = poseCache.get(f);
-  const target = targetPose(f, t, victory);
-  if (!c) { c = { pose: clonePose(target), ko: 0 }; poseCache.set(f, c); }
-  blendPose(c.pose, target, f.state === 'attack' || f.state === 'stun' ? 0.55 : 0.3);
-  c.ko = f.state === 'ko' ? Math.min(1, c.ko + 0.07) : 0;
+  const ko = f.state === 'ko' ? (koClock.get(f) || 0) + 1 : 0;
+  koClock.set(f, ko);
   const L = looksOf(f.hero);
+  const m = poseFor(f, t, victory);
+  if (ko) {                               // knocked back, then flat on the floor
+    const falling = ko < 16;
+    m.pose = falling ? 'hurt' : 'ko';
+    m.rot = falling ? -ko * 0.05 : 0;
+    m.dx = falling ? -ko : -22;
+    m.dy = falling ? -Math.sin((ko / 16) * Math.PI) * 26 : 0;
+  }
 
   // shadow
   const lift = clamp((GROUND - f.y) / 160, 0, 1);
-  ctx.fillStyle = `rgba(0,0,0,${0.45 - lift * 0.25})`;
+  ctx.fillStyle = `rgba(0,0,0,${0.5 - lift * 0.25})`;
   ctx.beginPath();
-  ctx.ellipse(f.x, GROUND + 3, 42 * (1 - lift * 0.4), 8, 0, 0, TAU);
+  ctx.ellipse(f.x, GROUND + 3, 52 * (1 - lift * 0.4), 9, 0, 0, TAU);
   ctx.fill();
 
   ctx.save();
-  ctx.translate(f.x, f.y - c.ko * 14);
+  ctx.translate(f.x, f.y);
   ctx.scale(f.facing, 1);
-  if (c.ko) ctx.rotate(-c.ko * Math.PI / 2);
 
   if (f.shield > 0) {
     ctx.strokeStyle = L.glow;
     ctx.fillStyle = `hsla(${L.hue},100%,70%,0.16)`;
     ctx.lineWidth = 3;
-    ctx.beginPath(); ctx.ellipse(4, -62, 52, 76, 0, 0, TAU); ctx.fill(); ctx.stroke();
+    ctx.beginPath(); ctx.ellipse(4, -82, 62, 98, 0, 0, TAU); ctx.fill(); ctx.stroke();
   }
   if (f.state === 'cast') {
-    const g = ctx.createRadialGradient(0, -70, 5, 0, -70, 90);
+    const g = ctx.createRadialGradient(10, -95, 5, 10, -95, 120);
     g.addColorStop(0, `hsla(${L.hue},100%,70%,0.55)`);
     g.addColorStop(1, `hsla(${L.hue},100%,60%,0)`);
     ctx.fillStyle = g;
-    ctx.beginPath(); ctx.arc(0, -70, 90, 0, TAU); ctx.fill();
+    ctx.beginPath(); ctx.arc(10, -95, 120, 0, TAU); ctx.fill();
   }
 
-  const { hand, foot } = drawBody(ctx, f.hero, c.pose, t);
+  ctx.translate(m.dx, m.dy);
+  ctx.rotate(m.rot);
+  ctx.scale(m.sx, m.sy);
+  const tip = drawSprite(ctx, f.hero, m.pose);
+  if (f.state === 'stun' && f.lock > 8) {  // white-hot flash on a fresh hit
+    ctx.globalCompositeOperation = 'lighter';
+    ctx.globalAlpha = 0.45;
+    drawSprite(ctx, f.hero, m.pose);
+    ctx.globalAlpha = 1;
+  }
 
   // strike arc during the active frames
-  if (f.state === 'attack' && f.atk && f.st > f.atk.startup && f.st <= f.atk.startup + f.atk.active + 3) {
-    const kicking = /Chute|Rasteira|forte/.test(f.atk.name);
-    const p = kicking ? foot : hand;
+  if (!victory && !ko && f.state === 'attack' && f.atk && f.st > f.atk.startup && f.st <= f.atk.startup + f.atk.active + 3) {
     ctx.globalCompositeOperation = 'lighter';
     ctx.strokeStyle = L.glow;
     ctx.lineCap = 'round';
     for (let i = 0; i < 3; i++) {
-      ctx.globalAlpha = 0.6 - i * 0.18;
+      ctx.globalAlpha = 0.55 - i * 0.16;
       ctx.lineWidth = 7 - i * 2;
       ctx.beginPath();
-      ctx.arc(p[0] - 24 - i * 5, p[1], 30 + i * 3, -1.0, 1.0);
+      ctx.arc(tip[0] - 30 - i * 6, tip[1], 36 + i * 3, -0.9, 0.9);
       ctx.stroke();
     }
     ctx.globalAlpha = 1;
@@ -288,8 +299,7 @@ function drawBar(ctx, f, i, you, wins) {
   ctx.save();
   ctx.beginPath(); ctx.arc(40, 40, 32, 0, TAU);
   ctx.fillStyle = L.clothDk; ctx.fill(); ctx.clip();
-  ctx.translate(30, 186); ctx.scale(1.3, 1.3);
-  drawBody(ctx, f.hero, POSES.ready, 0.4);
+  drawFace(ctx, f.hero, 40, 42, 68);
   ctx.restore();
   ctx.beginPath(); ctx.arc(40, 40, 32, 0, TAU);
   ctx.lineWidth = 4; ctx.strokeStyle = L.mainLt; ctx.stroke();
@@ -380,15 +390,12 @@ function drawMenuArt(canvas, heroes, t) {
     g.addColorStop(1, 'rgba(0,0,0,0)');
     ctx.fillStyle = g;
     ctx.fillRect(x - 180, 0, 360, h);
-    const pose = clonePose(POSES.guard);
-    const bob = Math.sin(t * 5 + i * 2) * 2.5;
-    for (const k of ['chest', 'head', 'fh', 'bh']) pose[k][1] += bob;
     ctx.save();
-    ctx.translate(x, h - 16);
+    ctx.translate(x, h - 14);
     ctx.fillStyle = 'rgba(0,0,0,0.5)';
-    ctx.beginPath(); ctx.ellipse(0, 3, 70, 10, 0, 0, TAU); ctx.fill();
-    ctx.scale(i === 0 ? 1.6 : -1.6, 1.6);
-    drawBody(ctx, hero, pose, t);
+    ctx.beginPath(); ctx.ellipse(0, 3, 90, 11, 0, 0, TAU); ctx.fill();
+    ctx.scale(i === 0 ? 1 : -1, 1 + Math.sin(t * 3.4 + i * 2) * 0.012);
+    drawSprite(ctx, hero, 'guard', h - 30);
     ctx.restore();
   });
   ctx.textAlign = 'center';

@@ -1,6 +1,6 @@
 # PREC // Duelo Procedural
 
-Duelo 1x1 estilo Mortal Kombat em HTML5, CSS e JavaScript puro (Canvas 2D e WebAudio). Sem frameworks, sem assets externos, sem build. Basta abrir `index.html` no navegador.
+Duelo 1x1 estilo Mortal Kombat em HTML5, CSS e JavaScript puro (Canvas 2D e WebAudio). Sem frameworks e sem build. A arte dos lutadores está em `assets/` (ver `ART.md`). Basta abrir `index.html` no navegador.
 
 ## Modos
 
@@ -64,7 +64,11 @@ style.css          Tema e cartões de herói
 js/core.js         Input, partículas e motor de áudio (WebAudio)
 js/heroes.js       Geração de heróis, RNG com semente e validação
 js/fight.js        Simulação determinística da luta (sem Math.random, relógio ou trigonometria no passo)
-js/art.js          Lutadores procedurais: corpo articulado, 6 estilos e poses (só visual)
+js/sprites.js      Lutadores pintados: poses, cor de cada herói, retratos (só visual)
+js/atlas.js        Tabela de quadros, gerada por tools/cut_sprites.py
+assets/fighters/   Atlas dos 6 lutadores (+ camada do azul que recebe a cor do herói)
+art-src/           Folhas originais geradas por IA
+tools/             Recorte das folhas (Python: Pillow, NumPy, SciPy)
 js/render.js       Cenários, câmera, efeitos, projéteis e HUD (só visual)
 js/bot.js          CPU local (só gera entradas)
 js/net.js          Conexão P2P com códigos copiar-e-colar e buffers do lockstep
@@ -72,7 +76,7 @@ js/game.js         Telas, economia, saves, fluxo das partidas e loop principal
 tests/sim-check.js Testes de determinismo e de regras
 ```
 
-Ordem de carregamento: `core.js`, `heroes.js`, `fight.js`, `art.js`, `render.js`, `bot.js`, `net.js`, `game.js`.
+Ordem de carregamento: `core.js`, `heroes.js`, `fight.js`, `atlas.js`, `sprites.js`, `render.js`, `bot.js`, `net.js`, `game.js`.
 
 ## Saves
 

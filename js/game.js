@@ -635,7 +635,9 @@ function newMenuHeroes() {
   const taken = { names: new Set(), hues: [] };
   const a = makeHero(rng, taken);
   taken.hues.push(a.syn.hue);
-  G.menuHeroes = [a, makeHero(rng, taken)];
+  let b = makeHero(rng, taken);
+  for (let i = 0; i < 20 && looksOf(b).style === looksOf(a).style; i++) b = makeHero(rng, taken);
+  G.menuHeroes = [a, b];
 }
 
 /* ---------------- wiring ---------------- */
