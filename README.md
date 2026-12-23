@@ -260,7 +260,7 @@ No celular e no tablet, direcional e botões aparecem na tela. Um controle de vi
 
 Cada classe e cada sinergia tem um fator de força em `js/balance.js`. Ele aumenta ou reduz o dano que o herói causa e recebe, sem mudar o que o poder faz. Acima de 1 fortalece, abaixo de 1 enfraquece.
 
-Os fatores são calculados por `tools/tune.js` com lutas entre robôs, com atributos iguais. Em 60 mil lutas de conferência, todas as classes e sinergias venceram entre 47% e 55%. Passivas e especiais ainda não foram ajustados.
+Os fatores são calculados por `tools/tune.js` com lutas entre robôs, com atributos iguais. Em 60 mil lutas de conferência, todas as classes e sinergias venceram entre 47% e 55%. Passivas e especiais foram ajustados em `PERK` (`js/heroes.js`) com `tools/tune-perks.js`.
 
 ```
 node tools/balance.js      # mede as taxas de vitória

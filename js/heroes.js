@@ -22,28 +22,29 @@ class Rng {
 
 /* Numbers of the specials and passives (balanced with tools/tune-perks.js). */
 const PERK = {
-  regen: 0.0005,          // share of max life recovered per frame
-  thorns: 0.1,            // share of damage sent back
-  rage: 0.25, rageAt: 0.35,
-  speed: 1.15, haste: 1,  // Pés leves: walking and attacking
-  orb: 11, quake: 14, blink: 12, dash: 10, drain: 10, drainHeal: 0.5,
-  shieldCut: 0.55, shieldTime: 100,
+  regen: 0.00008,         // share of max life recovered per frame
+  thorns: 0.16,           // share of damage sent back
+  rage: 0.35, rageAt: 0.5,
+  speed: 1.3, haste: 1.2, // Pés leves: walking and attacking
+  orb: 7.5, quake: 6, blink: 7, dash: 7.5, drain: 22, drainHeal: 1,
+  shieldCut: 0.8, shieldTime: 170,
 };
+const pct = v => Math.round(v * 100) + '%';
 
 const SPECIALS = [
   { key: 'orb',    name: 'Orbe',          desc: 'Dispara um projétil à frente', cd: 150 },
   { key: 'dash',   name: 'Investida',     desc: 'Avança e golpeia', cd: 120 },
-  { key: 'shield', name: 'Escudo',        desc: 'Reduz o dano recebido por 1,7 s', cd: 240 },
-  { key: 'drain',  name: 'Dreno',         desc: 'Recupera metade do dano causado', cd: 170 },
+  { key: 'shield', name: 'Escudo',        desc: `Corta ${pct(PERK.shieldCut)} do dano recebido por ${(PERK.shieldTime / 60).toFixed(1).replace('.', ',')} s`, cd: 240 },
+  { key: 'drain',  name: 'Dreno',         desc: 'Golpe forte que cura tudo o que causar de dano', cd: 170 },
   { key: 'quake',  name: 'Abalo',         desc: 'Onda no chão; pular evita', cd: 200 },
   { key: 'blink',  name: 'Salto Sombrio', desc: 'Teletransporta atrás do rival e golpeia', cd: 180 },
 ];
 
 const PASSIVES = [
-  { key: 'regen',  name: 'Regeneração', desc: 'Recupera vida devagar' },
-  { key: 'thorns', name: 'Espinhos',    desc: 'Reflete 10% do dano recebido' },
-  { key: 'berserk',name: 'Fúria',       desc: '+25% de dano abaixo de 35% de vida' },
-  { key: 'swift',  name: 'Pés leves',   desc: '+15% de velocidade' },
+  { key: 'regen',  name: 'Regeneração', desc: `Recupera ${(PERK.regen * 6000).toFixed(1).replace('.', ',')}% da vida por segundo` },
+  { key: 'thorns', name: 'Espinhos',    desc: `Devolve ${pct(PERK.thorns)} do dano recebido` },
+  { key: 'berserk',name: 'Fúria',       desc: `+${pct(PERK.rage)} de dano abaixo de ${pct(PERK.rageAt)} de vida` },
+  { key: 'swift',  name: 'Pés leves',   desc: `Anda ${pct(PERK.speed - 1)} e ataca ${pct(PERK.haste - 1)} mais rápido` },
 ];
 
 const SCALES = {
