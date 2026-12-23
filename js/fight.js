@@ -9,7 +9,7 @@
 const STAGE_W = 960, STAGE_H = 540, GROUND = 430;
 const FIGHTER_W = 56, FIGHTER_H = 118;
 const GRAVITY = 0.62;
-const INTRO_FRAMES = 300, END_FRAMES = 150, ROUND_FRAMES = 5940, ROUNDS_TO_WIN = 2;
+const INTRO_FRAMES = 600, END_FRAMES = 150, ROUND_FRAMES = 5940, ROUNDS_TO_WIN = 2;
 
 /* Input bits sent every frame by each player. */
 const BTN = { L: 1, R: 2, U: 4, D: 8, LP: 16, HP: 32, SP: 64, BL: 128, WP: 256 };
