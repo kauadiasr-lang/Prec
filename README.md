@@ -244,6 +244,10 @@ Cada herói sorteia uma raça e um dos seis lutadores. A dupla forma uma sinergi
 | Cavaleiro | Cavaleiro Caído | Devolve 25% do dano dos golpes que bloqueia. |
 | Místico | Colecionador | Cada round vencido dá +10% de dano. |
 
+## Celular e controle
+
+No celular e no tablet, direcional e botões aparecem na tela. Um controle de videogame também funciona: A soco, B forte, X especial, Y arma, gatilhos bloqueiam, Start pausa.
+
 ## Equilíbrio
 
 Cada classe e cada sinergia tem um fator de força em `js/balance.js`. Ele aumenta ou reduz o dano que o herói causa e recebe, sem mudar o que o poder faz. Acima de 1 fortalece, abaixo de 1 enfraquece.
@@ -289,6 +293,7 @@ js/arts.js         As 42 classes (regras)
 js/artsdraw.js     Visual das classes
 js/races.js        Raças e sinergias (regras)
 js/balance.js      Fatores de equilíbrio
+js/touch.js        Controles de toque e controle de videogame
 js/sprites.js      Lutadores pintados: poses, cor de cada herói, retratos (só visual)
 js/atlas.js        Tabela de quadros, gerada por tools/cut_sprites.py
 assets/fighters/   Atlas dos 6 lutadores (+ camada do azul que recebe a cor do herói)

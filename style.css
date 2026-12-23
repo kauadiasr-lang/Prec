@@ -96,3 +96,37 @@ button.big:hover:not(:disabled) { background: linear-gradient(180deg, #e0303c, #
 .klass { font-size: .85em; line-height: 1.35; border-left: 3px solid hsl(var(--hue), 80%, 60%); padding-left: 8px; margin: 4px 0; }
 .klass i { opacity: .7; }
 .race { font-size: .85em; line-height: 1.35; margin: 4px 0; }
+
+/* on-screen controls, shown only on touch devices */
+#touch { display: none; justify-content: space-between; align-items: center; gap: 10px; margin-top: 12px; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+body.touch #touch { display: flex; }
+body.touch .keys { display: none; }
+#touch-pad { position: relative; width: 148px; height: 148px; flex: none; border-radius: 50%; border: 3px solid #d9c58a; background: radial-gradient(circle, #2a0e18 0 24%, #5a0c18 25%, #2a0a12); touch-action: none; }
+#touch-pad i { position: absolute; font-style: normal; color: #d9c58a; font-size: 20px; pointer-events: none; }
+#touch-pad .up { left: 50%; top: 9px; transform: translateX(-50%); }
+#touch-pad .down { left: 50%; bottom: 9px; transform: translateX(-50%); }
+#touch-pad .left { left: 11px; top: 50%; transform: translateY(-50%); }
+#touch-pad .right { right: 11px; top: 50%; transform: translateY(-50%); }
+#touch-pad.on-KeyW .up, #touch-pad.on-KeyS .down, #touch-pad.on-KeyA .left, #touch-pad.on-KeyD .right { color: #fff; text-shadow: 0 0 12px #ffcf3a; }
+#touch button { touch-action: none; }
+#touch-buttons { display: grid; grid-template-columns: repeat(6, 30px); grid-auto-rows: 66px; gap: 8px; }
+#touch-buttons button { grid-column: span 2; padding: 0; border-radius: 50%; border: 2px solid #d9c58a; background: linear-gradient(180deg, #3a2030, #1c0e18); font: 700 12px system-ui, sans-serif; }
+#touch-buttons button.hit { grid-column: span 3; background: linear-gradient(180deg, #b8202e, #5a0c18); font-size: 15px; }
+#touch-buttons button.on { background: #ffcf3a; color: #3a0008; transform: scale(.94); }
+#touch-pause { align-self: flex-start; background: transparent; border-color: #d9c58a; }
+@media (orientation: portrait) {
+  body.touch #touch { flex-wrap: wrap; }
+  body.touch #touch-pad { width: 132px; height: 132px; }
+  body.touch #touch-buttons { grid-template-columns: repeat(6, 28px); grid-auto-rows: 62px; gap: 6px; }
+  body.touch #touch-pause { order: 3; margin: 6px auto 0; }
+}
+@media (max-width: 760px) { body.touch #app { padding: 8px; } }
+@media (orientation: landscape) and (max-height: 560px) {
+  body.touch #v-fight.active { position: fixed; inset: 0; width: 100%; background: #05040a; z-index: 5; }
+  body.touch #v-fight .stage-wrap { height: 100%; width: auto; max-width: 100%; margin: 0 auto; border: 0; border-radius: 0; }
+  body.touch #v-fight #touch { position: absolute; left: 8px; right: 8px; bottom: 8px; margin: 0; pointer-events: none; opacity: .72; align-items: flex-end; }
+  body.touch #v-fight #touch > * { pointer-events: auto; }
+  body.touch #v-fight #touch-pad { width: 132px; height: 132px; }
+  body.touch #v-fight #touch-buttons { grid-auto-rows: 54px; grid-template-columns: repeat(6, 26px); }
+  body.touch #v-fight #touch-pause { position: absolute; left: 50%; bottom: 0; transform: translateX(-50%); }
+}

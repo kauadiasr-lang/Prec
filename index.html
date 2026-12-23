@@ -97,7 +97,18 @@
         <button id="btn-quit" class="danger">Desistir</button>
       </div>
     </div>
-    <p class="hint">A/D mover · W pular · S agachar · I bloquear · J leve · K forte · L especial · U arma · Esc pausar (contra robô)</p>
+    <div id="touch">
+      <div id="touch-pad" aria-label="Direcional"><i class="up">▲</i><i class="left">◀</i><i class="right">▶</i><i class="down">▼</i></div>
+      <button id="touch-pause" type="button">❚❚</button>
+      <div id="touch-buttons">
+        <button type="button" data-key="KeyL">Especial</button>
+        <button type="button" data-key="KeyU">Arma</button>
+        <button type="button" data-key="KeyI">Bloqueio</button>
+        <button type="button" data-key="KeyJ" class="hit">Soco</button>
+        <button type="button" data-key="KeyK" class="hit">Forte</button>
+      </div>
+    </div>
+    <p class="hint keys">A/D mover · W pular · S agachar · I bloquear · J leve · K forte · L especial · U arma · Esc pausar (contra robô)</p>
   </section>
 
   <!-- ============ RESULT ============ -->
@@ -125,6 +136,7 @@
       <p><b>Robô:</b> a CPU luta contra você. <b>Código:</b> um anfitrião gera um código, o convidado cola e devolve a resposta; a luta acontece entre os dois computadores, sem servidor. Os códigos contêm endereços de rede: compartilhe só com quem você vai jogar.</p>
       <h3>Controles</h3>
       <p>A/D mover · W pular · S agachar · I bloquear (agachado bloqueia golpes baixos) · J soco leve · K golpe forte · L especial · U poder da arma · S+J chute baixo · S+K rasteira · no ar, J/K chute aéreo.</p>
+      <p><b>Celular:</b> os botões aparecem abaixo da arena (deite o aparelho para ver tudo maior). <b>Controle:</b> A soco, B forte, X especial, Y arma, gatilhos bloqueiam, Start pausa.</p>
       <h3>Sinestesia</h3>
       <p>Cada herói tem uma cor, um timbre, uma escala e um formato de partícula. Os golpes e o especial dele soam e brilham com essa assinatura.</p>
       <p>Cada herói também tem uma raça. A raça com o lutador (ninja, monge, brigão, samurai, cavaleiro ou místico) forma uma sinergia que age sozinha, mostrada no cartão do soldado.</p>
@@ -152,6 +164,7 @@
 <script src="js/render.js"></script>
 <script src="js/bot.js"></script>
 <script src="js/net.js"></script>
+<script src="js/touch.js"></script>
 <script src="js/game.js"></script>
 </body>
 </html>

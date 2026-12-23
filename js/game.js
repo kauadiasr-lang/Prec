@@ -446,11 +446,13 @@ function sampleEdges() {
   for (const [bit, codes] of KEYMAP) {
     if (codes.some(c => INPUT.pressed[c])) G.press |= bit;
   }
+  G.padBits = gamepadBits();
+  G.press |= G.padBits;
 }
 
 /* Held buttons plus taps since the last step (so quick taps are never lost). */
 function takeInput() {
-  let down = 0;
+  let down = G.padBits || 0;
   for (const [bit, codes] of KEYMAP) if (codes.some(c => INPUT.down[c])) down |= bit;
   const bits = down | G.press;
   G.press = 0;
@@ -701,6 +703,7 @@ function bindUI() {
       $('pause').classList.toggle('hidden', !G.paused);
     }
   });
+  $('touch-pause').addEventListener('click', () => window.dispatchEvent(new KeyboardEvent('keydown', { code: 'Escape' })));
   window.addEventListener('beforeunload', saveMeta);
 }
 
@@ -710,6 +713,7 @@ function init() {
   G.meta = loadMeta();
   G.fx = new ParticleSystem(700);
   INPUT.bind();
+  bindTouch();
   bindUI();
   renderFixed();
   show('menu');
