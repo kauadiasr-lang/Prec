@@ -313,6 +313,7 @@ function onStartSetup() {
 function setLobbyStatus(text) { $('lobby-status').textContent = text; }
 
 function closeNet() {
+  ROOM = null;
   if (G.net) G.net.close();
   G.net = null;
   G.role = null;
@@ -323,7 +324,7 @@ function closeNet() {
 function wireNet(peer) {
   peer.onOpen = () => {
     setLobbyStatus('Conectado! Iniciando partida…');
-    peer.send({ t: 'hello', v: GAME_VERSION, hero: G.setupMode === 'fixed' ? sanitizeHero(G.picked) : null });
+    sayHello();
   };
   peer.onMessage = onNetMessage;
   peer.onClose = onNetClosed;
@@ -418,24 +419,6 @@ async function onGuestJoin() {
   }
 }
 
-function hostStart(msg) {
-  const mode = G.setupMode;
-  let heroes = null;
-  if (mode === 'fixed') {
-    const h0 = sanitizeHero(G.picked), h1 = sanitizeHero(msg.hero);
-    if (!h0 || !h1) {
-      G.net.send({ t: 'abort', reason: 'Os dois jogadores precisam de um soldado no Modo Fixo.' });
-      setLobbyStatus('Os dois jogadores precisam de um soldado no Modo Fixo.');
-      closeNet();
-      return;
-    }
-    heroes = [h0, h1];
-  }
-  const seed = (Math.random() * 4294967296) >>> 0;
-  G.net.send({ t: 'start', mode, seed, heroes });
-  beginNetMatch(0, mode, seed, heroes);
-}
-
 function beginNetMatch(localIdx, mode, seed, heroes) {
   let clean = null;
   if (mode === 'fixed') {
@@ -462,7 +445,7 @@ function beginNetMatch(localIdx, mode, seed, heroes) {
 function onNetMessage(msg) {
   if (!msg || typeof msg !== 'object') return;
   G.lastRecv = Date.now();
-  if (msg.t === 'hello' && G.role === 'host' && !G.started) {
+  if (msg.t === 'hello' && !ROOM) {
     if (msg.v !== GAME_VERSION) {
       const reason = 'Os dois estão com versões diferentes do jogo. Atualizem a página (Ctrl + F5) e criem uma sala nova.';
       G.net.send({ t: 'abort', reason });
@@ -471,11 +454,12 @@ function onNetMessage(msg) {
       setTimeout(closeNet, 500);                 // let the message leave first
       return;
     }
-    G.started = true;
-    hostStart(msg);
+    openRoom(msg);
   } else if (msg.t === 'start' && G.role === 'guest') {
-    beginNetMatch(1, msg.mode, msg.seed, msg.heroes);
-  } else if (msg.t === 'in' && G.netMode && G.match) {
+    startRoomMatch(1, msg.mode, msg.seed, msg.heroes, msg.n);
+  } else if (msg.t === 'pick' || msg.t === 'ready' || msg.t === 'leave') {
+    roomMessage(msg);
+  } else if (msg.t === 'in' && G.netMode && G.match && ROOM && msg.n === ROOM.games) {
     const f = Number(msg.f), b = Number(msg.b);
     // ignore frames far outside the window we can use (bounds memory)
     if (Number.isInteger(f) && Number.isInteger(b) && f >= G.match.frame && f < G.match.frame + 600) {
@@ -489,6 +473,7 @@ function onNetMessage(msg) {
 }
 
 function onNetClosed() {
+  if (ROOM && G.view === 'room') { leftRoom('A conexão com o seu amigo caiu.'); return; }
   if (G.view === 'fight' && G.netMode && G.match && !G.match.over) {
     G.disconnected = true;
     G.finishing = true;
@@ -509,7 +494,7 @@ function netStep() {
     ls.produced++;
     const bits = takeInput();
     ls.put(G.localIdx, ls.produced, bits);
-    G.net.send({ t: 'in', f: ls.produced, b: bits });
+    G.net.send({ t: 'in', n: ROOM.games, f: ls.produced, b: bits });
   }
   if (!ls.has(0, f) || !ls.has(1, f)) return false;
   stepMatch(m, [ls.get(0, f), ls.get(1, f)]);
@@ -662,6 +647,7 @@ function finishMatch() {
   const rewardText = m && m.mode === 'fixed'
     ? `+${reward} moedas`
     : 'Modo Sorte não gera moedas.';
+  if (G.netMode && ROOM) { backToRoom(winner, scores); if (m.mode === 'fixed') $('room-last').textContent = ROOM.last += ` · +${reward} moedas`; return; }
   showResult(title, `Rounds: ${mine} × ${theirs}`, reward, rewardText);
   closeNet();
 }
@@ -821,6 +807,7 @@ function bindUI() {
   on('btn-room-join', onRoomJoin);
   $('room-input').addEventListener('input', e => { e.target.value = cleanRoom(e.target.value); });
   $('room-input').addEventListener('keydown', e => { if (e.key === 'Enter') onRoomJoin(); });
+  bindRoom();
   on('btn-host', onHost);
   on('btn-host-connect', onHostConnect);
   on('btn-guest-join', onGuestJoin);

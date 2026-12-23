@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>PREC // Duelo Procedural</title>
 <link rel="icon" href="data:,">
-<link rel="stylesheet" href="style.css?v=3">
+<link rel="stylesheet" href="style.css?v=4">
 </head>
 <body>
 <div id="app">
@@ -111,6 +111,22 @@
     </details>
   </section>
 
+  <!-- ============ FRIEND ROOM ============ -->
+  <section id="v-room" class="screen">
+    <header class="bar">
+      <button class="ghost" id="btn-leave-room">← Sair da sala</button>
+      <h2 id="room-title"></h2>
+    </header>
+    <p id="room-score"></p>
+    <p id="room-last"></p>
+    <div class="cols">
+      <div id="room-me"></div>
+      <div id="room-friend"></div>
+    </div>
+    <div id="room-picker"></div>
+    <div class="actions"><button id="btn-ready" class="big">PRONTO</button></div>
+  </section>
+
   <!-- ============ FIGHT ============ -->
   <section id="v-fight" class="screen">
     <div class="stage-wrap">
@@ -187,25 +203,26 @@
 
 </div>
 
-<script src="js/core.js?v=3"></script>
-<script src="js/heroes.js?v=3"></script>
-<script src="js/races.js?v=3"></script>
-<script src="js/weapons.js?v=3"></script>
-<script src="js/arts.js?v=3"></script>
-<script src="js/fight.js?v=3"></script>
-<script src="js/balance.js?v=3"></script>
-<script src="js/atlas.js?v=3"></script>
-<script src="js/elements.js?v=3"></script>
-<script src="js/sprites.js?v=3"></script>
-<script src="js/weapondraw.js?v=3"></script>
-<script src="js/artsdraw.js?v=3"></script>
-<script src="js/render.js?v=3"></script>
-<script src="js/bot.js?v=3"></script>
-<script src="js/ice.js?v=3"></script>
-<script src="js/net.js?v=3"></script>
-<script src="js/touch.js?v=3"></script>
-<script src="js/vendor/peerjs.min.js?v=3"></script>
-<script src="js/room.js?v=3"></script>
-<script src="js/game.js?v=3"></script>
+<script src="js/core.js?v=4"></script>
+<script src="js/heroes.js?v=4"></script>
+<script src="js/races.js?v=4"></script>
+<script src="js/weapons.js?v=4"></script>
+<script src="js/arts.js?v=4"></script>
+<script src="js/fight.js?v=4"></script>
+<script src="js/balance.js?v=4"></script>
+<script src="js/atlas.js?v=4"></script>
+<script src="js/elements.js?v=4"></script>
+<script src="js/sprites.js?v=4"></script>
+<script src="js/weapondraw.js?v=4"></script>
+<script src="js/artsdraw.js?v=4"></script>
+<script src="js/render.js?v=4"></script>
+<script src="js/bot.js?v=4"></script>
+<script src="js/ice.js?v=4"></script>
+<script src="js/net.js?v=4"></script>
+<script src="js/touch.js?v=4"></script>
+<script src="js/vendor/peerjs.min.js?v=4"></script>
+<script src="js/room.js?v=4"></script>
+<script src="js/friends.js?v=4"></script>
+<script src="js/game.js?v=4"></script>
 </body>
 </html>

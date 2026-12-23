@@ -26,6 +26,7 @@ Os dois modos são melhor de três rounds. Vence quem zerar a vida do rival, ou 
 - **Código:** jogo entre dois aparelhos.
   1. Um jogador clica em *Criar sala* e fala as **5 letras** para o amigo.
   2. O amigo digita as letras e clica em *Entrar*.
+  3. Os dois vão para a **sala**: veem o soldado um do outro e tocam em *Pronto*. Depois da luta voltam para ela, com o placar e o botão *Revanche*.
   - A sala usa o servidor público do [PeerJS](https://peerjs.com) para os dois se encontrarem. Os endereços de rede dos dois passam por ele. Jogue só com quem você conhece.
 - **Código longo (sem servidor de salas):** se as 5 letras não funcionarem, abra *Sem servidor* na mesma tela.
   1. O **anfitrião** escolhe o modo, clica em *Gerar meu código* e envia o código ao amigo.
@@ -313,6 +314,7 @@ tools/             Recorte das folhas (Python: Pillow, NumPy, SciPy)
 js/render.js       Cenários, câmera, efeitos, projéteis e HUD (só visual)
 js/bot.js          CPU local (só gera entradas)
 js/net.js          Conexão P2P com códigos copiar-e-colar e buffers do lockstep
+js/friends.js      Sala com o amigo e revanche
 js/room.js         Salas de 5 letras (usa js/vendor/peerjs.min.js, licença MIT)
 js/game.js         Telas, economia, saves, fluxo das partidas e loop principal
 tests/sim-check.js Testes de determinismo e de regras

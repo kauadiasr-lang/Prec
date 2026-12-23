@@ -181,3 +181,14 @@ body.touch #opp-local { display: none; }
 #intro.duo #intro-art { display: none; }
 #intro.duo #intro-hero { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
 #v-setup:has(input[value=train]:checked) #level-box { display: none; }
+
+/* friend room */
+#room-score { text-align: center; font: 900 30px Impact, "Arial Narrow Bold", system-ui, sans-serif; letter-spacing: 3px; color: #ffcf3a; margin: 0; }
+#room-last { text-align: center; margin: 4px 0 10px; font-weight: 700; }
+#v-room h3 { text-align: center; }
+#v-room h3 .ok { color: #7fe89a; }
+#v-room .card { max-width: 340px; margin: 0 auto; }
+.mystery { max-width: 340px; margin: 0 auto; min-height: 200px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; border: 2px solid #d9c58a; border-radius: 12px; background: rgba(20,10,26,.9); font: 900 90px Impact, system-ui, sans-serif; color: #ffcf3a; }
+.mystery small { font: 13px system-ui, sans-serif; color: var(--mute); }
+#room-picker { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; margin-top: 14px; }
+#room-picker button.sel { border-color: var(--gold); color: var(--gold); }
