@@ -24,6 +24,12 @@ const RACE_SKIN = {
   zumbi: 'hsl(84,24%,62%)', dragao: 'hsl(166,42%,48%)', ciborgue: 'hsl(214,18%,70%)', demonio: 'hsl(354,70%,55%)',
 };
 
+/* Body size of a race as [width, height]; the others are human-sized.
+   Visual only: every fighter keeps the same hit area. */
+const RACE_BUILD = { elfo: [0.93, 1.04], anao: [1.04, 0.8], ork: [1.16, 1.13], dragao: [1.14, 1.16] };
+const BIGGEST = 1.16;
+const buildOf = hero => RACE_BUILD[raceOf(hero).key] || [1, 1];
+
 const lookCache = new Map();
 function looksOf(hero) {
   const key = [hero.name, hero.syn.hue, hero.race, hero.style, hero.rarity].join('|');
@@ -41,8 +47,8 @@ function looksOf(hero) {
     race: raceOf(hero).key,
     rarity: hero.rarity,
     // characteristics change the body: heavy fighters are broader, fast ones leave afterimages
-    wide: clamp(0.92 + (st.weight - 0.8) * 0.36, 0.92, 1.1),
-    tall: clamp(0.95 + (st.hp - 85) * 0.0021, 0.95, 1.05),
+    wide: clamp(0.92 + (st.weight - 0.8) * 0.36, 0.92, 1.1) * buildOf(hero)[0],
+    tall: clamp(0.95 + (st.hp - 85) * 0.0021, 0.95, 1.05) * buildOf(hero)[1],
     swift: st.spd >= 3.55 || hero.passive === 'swift',
     brutal: st.dmg >= 1.15,
     accent: `hsl(${hue},${el.sat}%,${el.light}%)`,
@@ -181,6 +187,8 @@ function paintPortrait(canvas, hero) {
     ctx.fillRect(0, 0, w, h);
     ctx.save();
     ctx.translate(w / 2, h - 10);
+    const [bw, bh] = buildOf(hero);
+    ctx.scale(bw / BIGGEST, bh / BIGGEST);
     ctx.fillStyle = 'rgba(0,0,0,0.5)';
     ctx.beginPath(); ctx.ellipse(0, 0, 70, 9, 0, 0, TAU); ctx.fill();
     drawAura(ctx, hero, 'guard', 0.7, h - 22, false);
