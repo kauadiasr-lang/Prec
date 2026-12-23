@@ -430,6 +430,36 @@ function drawArtFx(ctx, s, t) {
 
 /* ---------------- on the fighter ---------------- */
 
+/* The path the weapon leaves in the air, in the colour of the element. */
+function armTrail(ctx, f, mv, el, k, t, tipY) {
+  const heavy = mv.name === 'Golpe forte';
+  const far = mv.reach * f.hero.stats.reach * weaponOf(f.hero).reach;
+  ctx.save();
+  ctx.globalAlpha = 1 - k;
+  ctx.strokeStyle = PAL[el][0];
+  ctx.lineCap = 'round';
+  const arc = (x, y, r, a, b, w) => { ctx.lineWidth = w; ctx.beginPath(); ctx.arc(x, y, r, a, b, b < a); ctx.stroke(); };
+  if (mv.arm === 'espada') {
+    arc(22, tipY - 4, far - 14, heavy ? -1.35 : -0.7, heavy ? 0.9 : 0.5, heavy ? 13 * (1 - k) + 2 : 7);
+  } else if (mv.arm === 'faca') {
+    arc(20, tipY, far - 12, -0.5, 0.45, 5);
+    if (heavy) arc(20, tipY + 6, far - 22, -0.2, 0.8, 5);
+  } else if (mv.arm === 'martelo') {
+    arc(18, tipY, far - 18, -1.5, 0.7, heavy ? 17 * (1 - k) + 2 : 9);
+    if (heavy) { halo(ctx, el, far - 6, -8, 60, 0.9 * (1 - k)); burstMatter(ctx, el, far - 6, -14, 52, k, t, 9); }
+  } else if (mv.arm === 'lanca') {
+    ctx.lineWidth = heavy ? 9 * (1 - k) + 2 : 4;
+    for (const dy of heavy ? [-12, 0, 12] : [0]) { ctx.beginPath(); ctx.moveTo(far * 0.3, tipY + dy); ctx.lineTo(far - Math.abs(dy), tipY + dy); ctx.stroke(); }
+  } else if (mv.arm === 'manopla') {
+    if (heavy) arc(26, tipY, 52, 1.4, -0.9, 12 * (1 - k) + 2);
+    else halo(ctx, el, far - 6, tipY, 30, 0.9 * (1 - k));
+  } else if (mv.arm === 'arco') {
+    if (heavy) halo(ctx, el, 46, tipY, 34, 0.9 * (1 - k));
+    else arc(20, tipY, far - 16, -0.8, 0.6, 7);
+  }
+  ctx.restore();
+}
+
 /* Extra look of a melee power while it swings. Feet at (0,0), facing right. */
 function drawStrike(ctx, f, t, tipY) {
   const mv = f.atk;
@@ -446,6 +476,7 @@ function drawStrike(ctx, f, t, tipY) {
     } else if (live > 0 && live < 16) { burstMatter(ctx, 'fogo', 0, -10, 90, live / 16, t, 11); }
     return;
   }
+  if (mv.arm && live > 0 && live <= span) armTrail(ctx, f, mv, el, k, t, tipY);
   if (live <= 0 || live > span) {
     if (live <= 0 && mv.fx) for (let i = 0; i < 4; i++) matter(ctx, el, 16 + Math.cos(t * 9 + i * 1.6) * 26, -92 + Math.sin(t * 9 + i * 1.6) * 26, 4, t * 9, t, i);
     return;

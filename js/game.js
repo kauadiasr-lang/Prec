@@ -133,6 +133,16 @@ function ensureAudio() {
   AudioSys.setMusic(0.25);
 }
 
+/* What the weapon makes of the two basic blows. */
+const ARM_NOTE = {
+  faca: 'o forte corta duas vezes', martelo: 'o forte desgasta a defesa', espada: 'o forte pega quem pula',
+  lanca: 'longo; o forte avança', manopla: 'rápidas; o forte joga para o alto', arco: 'o forte atira uma flecha',
+};
+function armText(h) {
+  const set = ARMS[weaponOf(h).key];
+  return `Soco: ${set.light.label} · Forte: ${set.heavy.label} (${ARM_NOTE[weaponOf(h).key]})`;
+}
+
 function heroCard(h) {
   const s = h.stats;
   const bar = (v, lo, hi) => `<i style="width:${Math.round(clamp((v - lo) / (hi - lo), 0, 1) * 100)}%"></i>`;
@@ -156,7 +166,7 @@ function heroCard(h) {
     <div class="passive"><b>★ ${esc(pa.name)}</b> — ${esc(pa.desc)}</div>
     <div class="race"><b>${raceOf(h).icon} ${esc(raceOf(h).name)} ${esc(STYLE_PT[styleOf(h)])} · ${esc(synergyOf(h).name)}</b><br>${esc(synergyOf(h).desc)}</div>
     <div class="element">${elementOf(h).icon} Elemento ${elementOf(h).name}</div>
-    <div class="weapon"><b>⚔ ${esc(weaponOf(h).name)}</b> — ${esc(weaponOf(h).bonus)}</div>
+    <div class="weapon"><b>⚔ ${esc(weaponOf(h).name)}</b> — ${esc(weaponOf(h).bonus)}<br>${esc(armText(h))}</div>
     <div class="klass"><b>${esc(className(h))}</b> <i>${TYPE_PT[artOf(h).type]}</i><br>${esc(artOf(h).desc)}${artOf(h).cast ? ' <b>(U)</b>' : `<br><b>U: ${esc(powerName(h))}</b> — ${esc(weaponOf(h).act)}; ${esc(ELEMENT_FX[elementOf(h).key].text)}`}</div>
     <div class="syn"><span class="swatch"></span>Sinestesia: ${esc(synText(h))}</div>
   </div>`;
@@ -805,6 +815,7 @@ function heroSheet(h, who) {
     <p><i>${raceOf(h).icon} ${esc(raceOf(h).name)} · ${esc(syn.name)}</i> ${esc(syn.desc)}</p>
     <p><i>Passiva · ${esc(pa.name)}</i> ${esc(pa.desc)}</p>
     <p><i>Arma · ${esc(w.name)}</i> ${esc(w.bonus)}</p>
+    <p><i>J / K</i> ${esc(armText(h))}</p>
   </div>`;
 }
 

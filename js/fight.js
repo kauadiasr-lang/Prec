@@ -17,13 +17,36 @@ const BTN = { L: 1, R: 2, U: 4, D: 8, LP: 16, HP: 32, SP: 64, BL: 128, WP: 256 }
 
 /* startup / active / recovery in frames at aspd 1.0. */
 const MOVES = {
-  light:  { name: 'Soco',         startup: 5,  active: 3, rec: 9,  dmg: 6,  reach: 58, zone: 'high', kb: 3, hstun: 14, bstun: 8 },
-  poke:   { name: 'Chute baixo',  startup: 5,  active: 3, rec: 10, dmg: 5,  reach: 54, zone: 'low',  kb: 3, hstun: 14, bstun: 8 },
-  heavy:  { name: 'Golpe forte',  startup: 14, active: 4, rec: 22, dmg: 14, reach: 72, zone: 'high', kb: 7, hstun: 24, bstun: 14 },
-  sweep:  { name: 'Rasteira',     startup: 11, active: 3, rec: 18, dmg: 10, reach: 70, zone: 'low',  kb: 4, hstun: 20, bstun: 12 },
-  grab:   { name: 'Agarrão',      startup: 7,  active: 2, rec: 22, dmg: 12, reach: 40, zone: 'high', kb: 9, hstun: 30, bstun: 0, grab: true, unblockable: true },
-  air:    { name: 'Chute aéreo',  startup: 6,  active: 8, rec: 12, dmg: 9,  reach: 56, zone: 'high', kb: 6, hstun: 14, bstun: 8 },
+  light:  { name: 'Soco', basic: true,         startup: 5,  active: 3, rec: 9,  dmg: 6,  reach: 58, zone: 'high', kb: 3, hstun: 14, bstun: 8 },
+  poke:   { name: 'Chute baixo', basic: true,  startup: 5,  active: 3, rec: 10, dmg: 5,  reach: 54, zone: 'low',  kb: 3, hstun: 14, bstun: 8 },
+  heavy:  { name: 'Golpe forte', basic: true,  startup: 14, active: 4, rec: 22, dmg: 14, reach: 72, zone: 'high', kb: 7, hstun: 24, bstun: 14 },
+  sweep:  { name: 'Rasteira', basic: true,     startup: 11, active: 3, rec: 18, dmg: 10, reach: 70, zone: 'low',  kb: 4, hstun: 20, bstun: 12 },
+  grab:   { name: 'Agarrão', basic: true,      startup: 7,  active: 2, rec: 22, dmg: 12, reach: 40, zone: 'high', kb: 9, hstun: 30, bstun: 0, grab: true, unblockable: true },
+  air:    { name: 'Chute aéreo', basic: true,  startup: 6,  active: 8, rec: 12, dmg: 9,  reach: 56, zone: 'high', kb: 6, hstun: 14, bstun: 8 },
 };
+/* Soco and Golpe forte are made with the weapon in hand. The names stay, since
+   races and classes look for them; `label` is what the weapon calls the blow.
+     twice   cuts two times        rising  catches jumpers
+     chip    wears down a guard    launch  throws the rival into the air
+     arrow   shoots instead of striking */
+const ARMS = {
+  faca:    { light: { label: 'Facada', startup: 4, rec: 8, dmg: 5.5, reach: 56 },
+             heavy: { label: 'Corte Duplo', startup: 9, active: 10, rec: 18, dmg: 8, reach: 64, kb: 4, hstun: 18, twice: true } },
+  martelo: { light: { label: 'Pancada', startup: 8, rec: 12, dmg: 8, reach: 62, kb: 5, hstun: 16 },
+             heavy: { label: 'Marretada', startup: 19, rec: 26, dmg: 16, reach: 76, kb: 11, hstun: 28, bstun: 30, chip: 2.5 } },
+  espada:  { light: { label: 'Corte', startup: 6, rec: 10, dmg: 6, reach: 66 },
+             heavy: { label: 'Talho', startup: 14, active: 5, dmg: 13, reach: 80, rising: true } },
+  lanca:   { light: { label: 'Cutucada', startup: 6, rec: 11, dmg: 5, reach: 74, kb: 6 },
+             heavy: { label: 'Carga', startup: 15, active: 6, dmg: 13, reach: 84, lunge: 6 } },
+  manopla: { light: { label: 'Direto', startup: 4, rec: 7, dmg: 6, reach: 52 },
+             heavy: { label: 'Gancho', startup: 12, rec: 20, dmg: 13, reach: 60, launch: 9 } },
+  arco:    { light: { label: 'Arcada', dmg: 5.5, reach: 62 },
+             heavy: { label: 'Flechada', startup: 16, active: 2, dmg: 9, reach: 0, arrow: true } },
+};
+for (const [key, set] of Object.entries(ARMS)) {
+  for (const k of ['light', 'heavy']) set[k] = Object.assign({}, MOVES[k], set[k], { arm: key });
+}
+
 const SPECIAL_MOVES = {
   dash:  { name: 'Investida',     startup: 4, active: 14, rec: 10, dmg: 10, reach: 70, zone: 'high', kb: 9, hstun: 20, bstun: 12, lunge: 11 },
   drain: { name: 'Dreno',         startup: 8, active: 4,  rec: 18, dmg: 10, reach: 62, zone: 'high', kb: 4, hstun: 16, bstun: 10, drain: true },
@@ -33,6 +56,7 @@ const PROJ_MOVES = {
   orb:   { zone: 'high', kb: 5, hstun: 14, bstun: 8 },
   quake: { zone: 'low',  kb: 4, hstun: 16, bstun: 10 },
 };
+const ARROW_MOVE = { zone: 'high', kb: 4, hstun: 16, bstun: 10 };
 
 function scaleMove(mv, aspd) {
   const s = n => Math.max(1, Math.round(n / aspd));
@@ -85,7 +109,7 @@ function startMove(f, mv) {
   f.atk = scaleMove(mv, f.hero.stats.aspd * weaponOf(f.hero).aspd * (f.hero.passive === 'swift' ? PERK.haste : 1) * (art.haste ? art.haste(f) : 1) * quick);
   if (syn.longArm && mv.name === 'Soco') f.atk.reach *= syn.longArm;
   if (syn.sweeping === mv.name) f.atk.around = true;
-  if (RULES.skill && Object.values(MOVES).includes(mv)) {
+  if (RULES.skill && mv.basic) {
     const again = f.recent.filter(n => n === mv.name).length;
     f.atk.normal = true;
     f.atk.stale = SKILL.stale[again];
@@ -145,7 +169,7 @@ function applyHit(m, ai, di, move, raw, src = 'proj') {
   }
   if (blocked) {
     if (src === 'melee' && a.atk) a.atk.blocked = RULES.skill === 1;
-    const chip = theirs.deflect && src === 'proj' ? 0 : Math.max(1, Math.round(raw * 0.12 * (mine.chip || 1)));
+    const chip = theirs.deflect && src === 'proj' ? 0 : Math.max(1, Math.round(raw * 0.12 * (mine.chip || 1) * (move.chip || 1)));
     d.hp -= chip;
     if (d.stone === 0) { d.state = 'stun'; d.lock = move.bstun; d.atk = null; d.vx = a.facing * 2; }
     m.events.push({ type: 'block', x: d.x, y: d.y - FIGHTER_H * 0.6, syn: a.hero.syn });
@@ -167,6 +191,7 @@ function applyHit(m, ai, di, move, raw, src = 'proj') {
     d.state = 'stun'; d.lock = hstun + (counter ? SKILL.counterStun : 0); d.atk = null; d.down = 0; d.crouch = false;
     d.vx = planted ? 0 : a.facing * move.kb / d.hero.stats.weight;
     if (move.freeze) d.frozen = move.freeze;
+    if (move.launch && !planted) { d.vy = -move.launch; d.onGround = false; }
   }
   a.hidden = 0; d.hidden = 0; d.still = 0;
   a.combo++;
@@ -208,6 +233,7 @@ function revive(m, i) {
    all around cannot be ducked. */
 function dodges(a, d, mv) {
   if (mv.around || mv.dive || mv.grab) return false;
+  if (mv.rising && !d.onGround) return false;       // the sword's arc catches jumpers
   if (!a.onGround) return Math.abs(a.y - d.y) > 120;
   if (d.crouch && mv.zone === 'high') return true;
   return !d.onGround && d.y < GROUND - (mv.name === 'Golpe forte' ? 100 : 40);
@@ -360,10 +386,15 @@ function updateFighter(m, i, bits) {
         spawnProj(m, i, f.x + f.facing * 44, f.y - 70, f.facing * 10, 16, 18, { zone: 'high', hstun: 12, kb: 5, bstun: 8, dmg: 5 }, 5 * f.hero.stats.dmg, f.hero.syn.hue, 'rajada', { el: 'natureza' });
       }
     }
+    if (mv.arrow && f.st === mv.startup + 1) {
+      spawnProj(m, i, f.x + f.facing * 40, f.y - 72, f.facing * 11, 9, 70, ARROW_MOVE,
+        mv.dmg * (mv.stale || 1) * f.hero.stats.dmg * weaponOf(f.hero).dmg * berserk(f), f.hero.syn.hue, 'flecha', { el: elementOf(f.hero).key });
+    }
+    if (mv.twice && f.st === mv.startup + 6) f.atkHit = false;      // the second cut
     if (inWindow && f.state === 'attack' && artOf(f.hero).reflect) reflect(m, i, mv);
-    if (f.state === 'attack' && !f.atkHit && inWindow) checkMeleeHit(m, i, mv);
+    if (f.state === 'attack' && !mv.arrow && !f.atkHit && inWindow) checkMeleeHit(m, i, mv);
     let late = 0;                               // swinging wildly leaves you open
-    if (mv.normal && !f.atkHit) late = SKILL.whiff;
+    if (mv.normal && !mv.arrow && !f.atkHit) late = SKILL.whiff;
     else if (mv.blocked) late = SKILL.punished;
     if (f.st >= mv.startup + mv.active + mv.rec + late) { f.state = 'idle'; f.atk = null; }
     physics(f);
@@ -425,7 +456,7 @@ function updateFighter(m, i, bits) {
     let mv;
     if (!f.onGround) mv = MOVES.air;
     else if (f.crouch) mv = (pressed & BTN.HP) ? MOVES.sweep : MOVES.poke;
-    else mv = (pressed & BTN.HP) ? MOVES.heavy : MOVES.light;
+    else mv = ARMS[weaponOf(f.hero).key][(pressed & BTN.HP) ? 'heavy' : 'light'];
     startMove(f, mv);
     physics(f);
     return;

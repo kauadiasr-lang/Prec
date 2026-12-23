@@ -34,6 +34,9 @@ class Bot {
     const a = opp.state === 'attack' && opp.atk;
     if (a && opp.st > a.startup + a.active && ad < 100 && me.onGround && r() < 0.12 * this.level) return r() < 0.5 ? BTN.HP : BTN.D | BTN.HP;
 
+    // an archer also shoots from afar
+    if (me.hero.weapon === 'arco' && me.onGround && ad > 170 && ad < 480 && r() < 0.012 * this.level) return BTN.HP;
+
     // a rival who just stands guarding gets grabbed
     if (opp.blocking && ad < 74 && me.onGround && r() < 0.05 * this.level) return BTN.BL | BTN.LP;
 

@@ -360,3 +360,16 @@ Apertar o mesmo botão sem parar não vence:
 - agachar escapa de golpes altos e projéteis; pular escapa de golpes do chão.
 
 Os números estão em `SKILL` (`js/heroes.js`).
+
+### Golpes de cada arma
+
+O soco (J) e o golpe forte (K) são feitos com a arma:
+
+| Arma | Soco | Golpe forte |
+|---|---|---|
+| Faca | Facada, a mais rápida | Corte Duplo: corta duas vezes |
+| Martelo | Pancada | Marretada: desgasta quem defende |
+| Espada | Corte | Talho: pega quem pula |
+| Lança | Cutucada, de longe | Carga: avança golpeando |
+| Manoplas | Direto, muito rápido | Gancho: joga o rival para o alto |
+| Arco | Arcada | Flechada: atira uma flecha |

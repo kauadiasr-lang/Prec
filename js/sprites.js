@@ -202,6 +202,38 @@ function paintPortrait(canvas, hero) {
 }
 
 /* Which frame a fighter shows, plus a little body motion around it. */
+/* Where the body and the weapon are during a blow made with it. `turn` is the
+   weapon's angle in degrees: it winds back, then sweeps through the strike. */
+const SWING = {                       // 0° points forward, -90° straight up
+  faca:    { light: [null, 0], heavy: [-55, 40], wind: 'punchW', hit: 'punch' },
+  martelo: { light: [-110, 10], heavy: [-135, 40], wind: 'win', hit: 'punch' },
+  espada:  { light: [-70, 25], heavy: [-125, 55], wind: 'win', hit: 'punch' },
+  lanca:   { light: [0, 0], heavy: [0, 0], wind: 'punchW', hit: 'punch' },
+  manopla: { light: [null, null], heavy: [null, null], wind: 'punchW', hit: 'punch' },
+  arco:    { light: [-55, 25], heavy: [0, 0], wind: 'palmW', hit: 'palm' },
+};
+
+function armPose(m, f, a, has) {
+  const s = SWING[a.arm], heavy = a.name === 'Golpe forte';
+  const [from, to] = heavy ? s.heavy : s.light;
+  const lift = a.arm === 'manopla' && heavy;              // the uppercut rises
+  if (f.st <= a.startup) {
+    const k = f.st / Math.max(1, a.startup);
+    m.pose = has(heavy ? s.wind : 'punchW', 'guard');
+    m.dx = -12 * k; m.rot = -0.1 * k;
+    if (lift) { m.sy = 1 - 0.14 * k; m.dy = 4 * k; }
+    if (from !== null) m.turn = from;
+  } else if (f.st <= a.startup + a.active + 6) {
+    const k = Math.min(1, (f.st - a.startup) / Math.max(3, a.active));
+    m.pose = lift ? has('win', 'punch') : s.hit;
+    if (a.twice && f.st > a.startup + 3 && f.st <= a.startup + 6) m.pose = has('punchW', 'guard');
+    m.dx = heavy ? 14 : 8;
+    if (lift) m.dy = -14 * k;
+    if (from !== null) m.turn = from + (to - from) * k;
+  } else m.pose = has('punchR', 'guard');
+  return m;
+}
+
 function poseFor(f, t, victory) {
   const frames = ATLAS[looksOf(f.hero).style].frames;
   const has = (name, fallback) => (frames[name] ? name : fallback);
@@ -222,6 +254,8 @@ function poseFor(f, t, victory) {
       : a.name === 'Golpe forte' || a.name === 'Chute aéreo' ? 'kick'
       : a.name === 'Dreno' ? 'palm' : 'punch';
     const low = strike === 'sweep';
+    // blows made with a weapon are swung by the arm, never kicked
+    if (a.arm) return armPose(m, f, a, has);
     if (f.st <= a.startup) {                       // wind-up: lean back and gather
       const k = f.st / Math.max(1, a.startup);
       m.pose = has(strike + 'W', low ? 'crouch' : 'guard');

@@ -49,6 +49,17 @@ const results = vm.runInContext(`(() => {
   check('one player alone cannot skip the presentation', t.phase === 'intro' && t.ready[0]);
   stepMatch(t, [0, BTN.LP]);
   check('both ready starts the fight', t.phase === 'fight');
+  const armed = (weapon, key, dist, b1 = 0, frames = 60) => {
+    const s = setup(); Object.assign(s.a.hero, { weapon, passive: 'thorns' });
+    s.a.x = 300; s.d.x = 300 + dist; const out = { low: 999, hits: 0 }; let hp = s.d.hp;
+    for (let i = 0; i < frames; i++) { stepMatch(s.m, [i === 0 ? key : 0, b1]); if (s.d.hp < hp) { out.hits++; hp = s.d.hp; } out.low = Math.min(out.low, s.d.y); }
+    out.lost = s.d.maxHp - s.d.hp; return out;
+  };
+  check('the knife cuts twice', armed('faca', BTN.HP, 62).hits === 2);
+  check('the bow shoots far away', armed('arco', BTN.HP, 360).hits === 1);
+  check('the spear reaches where the knife does not', armed('lanca', BTN.LP, 108).hits === 1 && armed('faca', BTN.LP, 108).hits === 0);
+  check('the gauntlet throws the rival up', armed('manopla', BTN.HP, 60).low < GROUND - 30);
+  check('the hammer wears down a guard more', armed('martelo', BTN.HP, 62, BTN.BL).lost > armed('espada', BTN.HP, 62, BTN.BL).lost);
   return out;
 })()`, ctx);
 let failed = 0;

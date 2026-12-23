@@ -187,7 +187,7 @@ function drawFighter(ctx, f, t, victory) {
     ctx.restore();
   }
   // the hammer is raised, then slammed; bows and knives stay as posed
-  let turn;
+  let turn = m.turn;
   if ((f.state === 'cast' || f.state === 'attack') && f.atk && f.atk.weapon === 'martelo') {
     if (f.st < (f.state === 'attack' ? f.atk.startup : 15)) m.pose = 'win';
     else { m.pose = 'crouch'; turn = 55; }
