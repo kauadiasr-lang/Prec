@@ -653,7 +653,10 @@ function onEvent(ev) {
       [0, 2, 4].forEach((k, i) => AudioSys.tone(noteFreq(ev.syn, k), 0.5, { type: ev.syn.wave, vol: 0.12, delay: i * 0.04 }));
       break;
     case 'roundEnd':
-      if (ev.reason === 'ko') { AudioSys.explosion(); G.shake = 14; G.slow = 900; announce('K.O.!', 1.6); }
+      if (ev.reason === 'ko') { AudioSys.explosion(); G.shake = 14; G.slow = 900;
+        const win = G.match.fighters[ev.winner];             // won without a scratch
+        announce(win && win.hp >= win.maxHp ? 'PERFEITO!' : 'K.O.!', 1.6);
+      }
       else announce(ev.winner < 0 ? 'EMPATE' : 'TEMPO!', 1.4);
       break;
     case 'match':
@@ -878,7 +881,8 @@ function heroSheet(h, who) {
 /* Before each round: who you are and what you can do, while the clock runs down. */
 function showHeroIntro(round) {
   const [me, foe] = [G.match.fighters[G.localIdx].hero, G.match.fighters[1 - G.localIdx].hero];
-  $('intro-round').textContent = `ROUND ${round}`;
+  const sc = G.match.scores;                               // one win away for both
+  $('intro-round').textContent = sc[0] === ROUNDS_TO_WIN - 1 && sc[1] === ROUNDS_TO_WIN - 1 ? 'ROUND FINAL' : `ROUND ${round}`;
   $('intro').classList.toggle('duo', !!G.versus);           // two players: show both
   $('intro-hero').innerHTML = G.versus ? heroSheet(me, 'Jogador 1') + heroSheet(foe, 'Jogador 2') : heroSheet(me, 'Você');
   $('intro-foe').textContent = G.versus ? 'J1: WASD e J K L U I · J2: setas e teclado numérico (ou , . ;)'
