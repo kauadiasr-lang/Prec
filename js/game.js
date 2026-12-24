@@ -734,7 +734,7 @@ function keepTraining(m) {
   }
   G.trainHp = m.fighters.map(f => f.hp);
   const me = m.fighters[G.localIdx];             // the fury refills, to practise the technique
-  if (rest && hasSuper(me.hero)) me.fury = FURY_MAX;
+  if (rest && hasSuper(me.hero) && !m.projs.some(p => p.sup)) me.fury = FURY_MAX;
 }
 
 /* ---------------- effects ---------------- */
