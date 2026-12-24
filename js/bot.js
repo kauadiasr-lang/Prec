@@ -17,6 +17,11 @@ class Bot {
   decide(me, opp) {
     if (me.state === 'ko' || me.state === 'stun') return 0;
     const r = () => this.rng.next();
+    // the easy robot stops to think now and then
+    if (this.level < 0.8) {
+      if (this.rest > 0) { this.rest--; return 0; }
+      if (r() < 0.012) { this.rest = 20 + Math.floor(r() * 30); return 0; }
+    }
     let bits = 0;
     const dist = opp.x - me.x;
     const ad = Math.abs(dist);
@@ -28,6 +33,13 @@ class Bot {
       const p = me.match.projs.find(q => q.owner !== me.side && !q.noHit && q.delay <= 0 &&
         Math.abs(q.x - me.x) < 130 && (q.x - me.x) * q.vx < 0);
       if (p && r() < 0.6) return p.move.zone === 'low' ? BTN.U | toward : BTN.BL;
+    }
+
+    // the hard robot waits for the last moment to raise its guard: that parries
+    const blow = opp.state === 'attack' && opp.atk;
+    if (this.level > 1.5 && blow && !blow.grab && me.onGround && ad < 110 && opp.st <= blow.startup) {
+      if (this.seen !== blow) { this.seen = blow; this.tryParry = r() < 0.6; }   // one decision per blow
+      if (this.tryParry) return blow.startup - opp.st > 4 ? 0 : BTN.BL | (blow.zone === 'low' ? BTN.D : 0);
     }
 
     // punish a blow that is over: the rival cannot act yet
