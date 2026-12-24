@@ -213,3 +213,8 @@ body.touch #btn-sound { top: 6px; bottom: auto; }
 #pause .pause-buttons { display: flex; gap: 10px; flex: none; }
 #pause-info .moves p { margin: 2px 0; }
 #pause-info .moves i { display: inline; margin-right: 6px; }
+
+/* keep the sound button off the names and titles on small screens */
+body.touch .screen .bar { padding-right: 44px; }
+body.touch:has(#v-fight.active) #btn-sound { display: none; }
+body.touch #intro { cursor: pointer; }

@@ -803,9 +803,11 @@ function newMenuHeroes() {
   G.menuHeroes = [a, b];
 }
 
+const onTouch = () => document.body.classList.contains('touch');
+
 /* The commands that are not one key each, for the pause screen. */
 function moveList() {
-  const guard = G.versus ? 'I (J2: 0)' : 'I', jab = G.versus ? 'J (J2: 1)' : 'J';
+  const guard = onTouch() ? 'Bloqueio' : G.versus ? 'I (J2: 0)' : 'I', jab = onTouch() ? 'Soco' : G.versus ? 'J (J2: 1)' : 'J';
   return `<div class="moves">
     <p><i>Agarrar</i> segure ${guard} e aperte ${jab} — passa pela defesa</p>
     <p><i>Aparar</i> levante a guarda bem na hora do golpe</p>
@@ -826,7 +828,7 @@ function heroSheet(h, who) {
     <p><i>${raceOf(h).icon} ${esc(raceOf(h).name)} · ${esc(syn.name)}</i> ${esc(syn.desc)}</p>
     <p><i>Passiva · ${esc(pa.name)}</i> ${esc(pa.desc)}</p>
     <p><i>Arma · ${esc(w.name)}</i> ${esc(w.bonus)}</p>
-    <p><i>J / K</i> ${esc(armText(h))}</p>
+    <p><i>${onTouch() ? 'Soco / Forte' : 'J / K'}</i> ${esc(armText(h))}</p>
   </div>`;
 }
 
@@ -849,8 +851,10 @@ function tickHeroIntro() {
   const left = INTRO_FRAMES - m.t;
   const who = G.versus ? ['J1', 'J2'] : [G.localIdx === 0 ? 'você' : 'amigo', G.localIdx === 1 ? 'você' : 'amigo'];
   const done = m.ready.map((r, i) => (r ? `${who[i]} ✓` : '')).filter(Boolean);
-  $('intro-skip').textContent = !G.netMode && !G.versus ? 'Aperte soco (J) para começar já'
-    : `Soco (J${G.versus ? ' e 1' : ''}) quando estiver pronto${done.length ? ' · ' + done.join(' · ') : ''}`;
+  const alone = !G.netMode && !G.versus;
+  const ask = onTouch() ? (alone ? 'Toque aqui para começar já' : 'Toque aqui quando estiver pronto')
+    : alone ? 'Aperte soco (J) para começar já' : `Soco (J${G.versus ? ' e 1' : ''}) quando estiver pronto`;
+  $('intro-skip').textContent = ask + (!alone && done.length ? ' · ' + done.join(' · ') : '');
   $('intro-bar').style.width = `${left / INTRO_FRAMES * 100}%`;
   $('intro-count').textContent = Math.ceil(left / 60);
 }
@@ -923,6 +927,8 @@ function bindUI() {
       $('pause').classList.toggle('hidden', !G.paused);
     }
   });
+  // on a phone the presentation covers the buttons: tapping it says "ready"
+  $('intro').addEventListener('click', () => { if (onTouch()) G.press = (G.press || 0) | BTN.LP; });
   $('touch-pause').addEventListener('click', () => window.dispatchEvent(new KeyboardEvent('keydown', { code: 'Escape' })));
   window.addEventListener('beforeunload', saveMeta);
 }
