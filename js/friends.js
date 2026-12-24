@@ -20,6 +20,7 @@ function sayHello() {
 function openRoom(msg) {
   const mode = G.role === 'host' ? G.setupMode : msg.mode === 'fixed' ? 'fixed' : 'random';
   G.started = true;
+  G.lastRecv = Date.now();
   ROOM = { mode, me: { hero: myRoomHero(), ready: false }, friend: { hero: sanitizeHero(msg.hero), ready: false }, wins: [0, 0], games: 0, last: '' };
   show('room');
   renderRoom();
@@ -108,7 +109,23 @@ function leftRoom(why) {
   $('setup-msg').textContent = why;
 }
 
+/* A friend who closes the page sends no goodbye the browser can be trusted to
+   deliver, so both say "still here" and the room gives up after a long silence. */
+const ROOM_SILENCE_MS = 25000;
+let roomBeat = 0;
+
+function keepRoomAlive() {
+  const now = Date.now();
+  if (now - roomBeat > 8000) G.lastRecv = now;       // we were asleep ourselves: start counting again
+  roomBeat = now;
+  if (!ROOM || !G.net) return;
+  G.net.send({ t: 'ping' });
+  if (G.view === 'room' && now - G.lastRecv > ROOM_SILENCE_MS) leftRoom('A conexão com o seu amigo caiu.');
+}
+
 function bindRoom() {
+  setInterval(keepRoomAlive, 2000);
+  window.addEventListener('pagehide', () => { if (ROOM && G.net) G.net.send({ t: 'leave' }); });
   $('btn-ready').addEventListener('click', toggleReady);
   $('btn-leave-room').addEventListener('click', () => {
     if (G.net) G.net.send({ t: 'leave' });
