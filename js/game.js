@@ -978,6 +978,10 @@ function forfeit(loser) {
 }
 
 function bindUI() {
+  // leaving the tab mid-fight pauses it; online the friend is still playing, so it goes on
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden && G.view === 'fight' && G.match && !G.match.over && !G.netMode && !G.paused) toggleMenu();
+  });
   let muted = false;
   try { muted = localStorage.getItem('prec-muted') === '1'; } catch (e) { /* no storage */ }
   toggleSound(muted);
