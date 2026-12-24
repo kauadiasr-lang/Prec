@@ -192,7 +192,18 @@ function renderPicker(id) {
     const d = document.createElement('div');
     d.className = 'pick' + (G.picked && G.picked.name === h.name ? ' sel' : '');
     d.innerHTML = heroCard(h);
-    d.addEventListener('click', () => { G.picked = h; G.rememberSoldier(h.name); renderPicker(id); });
+    d.tabIndex = 0;                                   // reachable and pressable by keyboard
+    d.setAttribute('role', 'button');
+    d.setAttribute('aria-pressed', String(!!G.picked && G.picked.name === h.name));
+    d.setAttribute('aria-label', `Escolher ${h.name}`);
+    const choose = () => { G.picked = h; G.rememberSoldier(h.name); renderPicker(id); };
+    d.addEventListener('click', choose);
+    d.addEventListener('keydown', e => {
+      if (e.code !== 'Enter' && e.code !== 'Space') return;
+      e.preventDefault();
+      choose();
+      box.querySelector('.pick.sel').focus();
+    });
     box.appendChild(d);
   }
   paintCards(box);

@@ -51,13 +51,18 @@ class Input {
       if (e.repeat) return;
       this.down[e.code] = true;
       this.pressed[e.code] = true;
-      if (['Space', 'Tab', 'ArrowUp', 'ArrowDown'].includes(e.code)) e.preventDefault();
+      // these keep the page still during a fight; in the menus they move and press things
+      if (['Space', 'Tab', 'ArrowUp', 'ArrowDown'].includes(e.code) && Input.fighting()) e.preventDefault();
     });
     window.addEventListener('keyup', e => {
       this.down[e.code] = false;
       this.released[e.code] = true;
     });
     window.addEventListener('blur', () => { this.down = {}; });
+  }
+  static fighting() {
+    const pause = typeof document !== 'undefined' && document.getElementById('pause');
+    return !!pause && typeof G !== 'undefined' && G.view === 'fight' && pause.classList.contains('hidden');
   }
   isDown(...codes) { return codes.some(c => this.down[c]); }
   wasPressed(...codes) { return codes.some(c => this.pressed[c]); }

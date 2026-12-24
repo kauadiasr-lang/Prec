@@ -230,3 +230,5 @@ body.touch #intro { cursor: pointer; }
 
 /* Arriving by an invite link: the join box is the one you need. */
 #v-lobby.invited .cols .box:last-child { order: -1; }
+
+.pick:focus-visible { outline: 3px solid var(--gold); outline-offset: 2px; }
