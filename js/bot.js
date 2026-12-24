@@ -23,6 +23,13 @@ class Bot {
       if (r() < 0.012 * Math.min(1, (1 - this.level) * 2)) { this.rest = 20 + Math.floor(r() * 30); return 0; }
     }
     if (superReady(me) && me.onGround && Math.abs(opp.x - me.x) < 420 && !opp.blocking && r() < 0.06 * this.level) return BTN.SP | BTN.WP;
+    // a technique coming: some of the time the robot guards until it is over (more often the harder it is)
+    const tech = opp.state === 'cast' && opp.atk && opp.atk.sup ? opp.atk : null;
+    if (tech && me.onGround) {
+      if (this.seenTech !== tech) { this.seenTech = tech; this.guardTech = r() < Math.min(0.75, 0.35 * this.level); }
+      // still winding up and within reach: hitting it cancels the whole thing
+      if (this.guardTech && !(opp.st < 20 && Math.abs(opp.x - me.x) < 70)) return BTN.BL;
+    }
     let bits = 0;
     const dist = opp.x - me.x;
     const ad = Math.abs(dist);
