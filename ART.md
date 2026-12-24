@@ -26,3 +26,7 @@ O azul de cada folha é separado em `<estilo>_accent.webp` e tingido em tempo de
 ## Weapons
 
 Put the 3x2 weapon sheet (magenta background; knife, hammer, sword / spear, gauntlet, bow) in `art-src/weapons.png` and run `python3 tools/cut_weapons.py`. Painted weapons then replace the drawn ones; the blue pieces take each hero's colour. Then bump `GAME_VERSION` and run `python3 tools/stamp.py`.
+
+## Race features
+
+`js/racedraw.js` draws horns, tails, ears, tusks, beards, implants and stitches over the painted fighters. `BODY` holds the eye and hip position of every pose of every style; update it when a fighter sheet changes.

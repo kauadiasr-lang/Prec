@@ -155,13 +155,36 @@ function drawSilhouette(ctx, hero, pose, height = SPRITE_H) {
 }
 
 /* Draws one pose with the feet at (0,0), facing right. Returns the strike point. */
-function drawSprite(ctx, hero, pose, height = SPRITE_H) {
+function drawSprite(ctx, hero, pose, height = SPRITE_H, bare = false) {
   const look = looksOf(hero);
   const sheet = sheetFor(look);
   const info = ATLAS[look.style];
   const [x, y, w, h, ax, tx, ty] = info.frames[pose];
   const s = height / info.height;
-  if (sheet) ctx.drawImage(sheet, x, y, w, h, -ax * s, -h * s, w * s, h * s);
+  if (sheet) {
+    const body = () => ctx.drawImage(sheet, x, y, w, h, -ax * s, -h * s, w * s, h * s);
+    const features = layer => {
+      ctx.save();
+      ctx.translate(-ax * s, -h * s);
+      ctx.scale(s, s);
+      drawRaceLayer(ctx, look, pose, h, layer);
+      ctx.restore();
+    };
+    if (!bare) features('back');
+    body();
+    if (!bare && RACE_HEAD[look.race]) {
+      features('front');
+      const hands = HANDS_OVER[look.style][pose];
+      if (hands) {                                    // hands in front of the face stay in front
+        ctx.save();
+        ctx.beginPath();
+        for (const [px, py, r] of hands) { ctx.moveTo((px - ax + r) * s, (py - h) * s); ctx.arc((px - ax) * s, (py - h) * s, r * s, 0, TAU); }
+        ctx.clip();
+        body();
+        ctx.restore();
+      }
+    }
+  }
   return [(tx - ax) * s, (ty - h) * s];
 }
 
@@ -174,6 +197,13 @@ function drawFace(ctx, hero, cx, cy, size) {
   const [x, y, , h] = info.frames.guard;
   const side = h * 0.3;
   ctx.drawImage(sheet, x + info.head - side / 2, y - side * 0.04, side, side, cx - size / 2, cy - size / 2, size, size);
+  ctx.save();
+  ctx.beginPath(); ctx.rect(cx - size / 2, cy - size / 2, size, size); ctx.clip();
+  ctx.translate(cx - size / 2, cy - size / 2);
+  ctx.scale(size / side, size / side);
+  ctx.translate(side / 2 - info.head, side * 0.04);
+  drawRaceLayer(ctx, look, 'guard', h, 'front');
+  ctx.restore();
 }
 
 /* Portrait for cards: the fighter in guard on a coloured burst. */

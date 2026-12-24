@@ -227,6 +227,6 @@ function drawWeapon(ctx, hero, pose, height = SPRITE_H, turn) {
   if (!artOf(hero).cast) imbue(ctx, elementOf(hero).key, key, x, y, angle, unit, performance.now() / 1000);
   ctx.save();
   ctx.beginPath(); ctx.arc(x, y, radius * s * 0.82, 0, TAU); ctx.clip();
-  drawSprite(ctx, hero, pose, height);
+  drawSprite(ctx, hero, pose, height, true);
   ctx.restore();
 }
