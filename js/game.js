@@ -582,7 +582,8 @@ function takeInput(side = 0) {
 function keepTraining(m) {
   if (m.phase !== 'fight') return;
   m.timer = ROUND_FRAMES;
-  if (m.fighters.some((f, i) => f.hp !== G.trainHp?.[i])) G.trainQuiet = 0;
+  // only damage counts: regeneration moves the bar every frame and would never let it rest
+  if (m.fighters.some((f, i) => f.hp < G.trainHp?.[i])) G.trainQuiet = 0;
   const rest = ++G.trainQuiet > 120;
   for (const f of m.fighters) {
     if (rest) f.hp = f.maxHp;
