@@ -448,28 +448,39 @@ const AudioSys = {
   },
 
   /* --- ambient combat music: dark pulsing loop --- */
-  startMusic() {
+  // one tune per stage: city, temple, cavern, glacier, forest, desert
+  TUNES: [
+    { root: 55,    scale: [0, 3, 5, 7, 10], step: 0.21,  bass: 'triangle', lead: 'sine',     beat: [0, 8],         melody: [0, 2, 4, 3, 1, 2, 4, 2] },
+    { root: 58.27, scale: [0, 2, 5, 7, 9],  step: 0.24,  bass: 'sine',     lead: 'triangle', beat: [0, 10],        melody: [4, 3, 2, 0, 2, 3, 1, 0] },
+    { root: 46.25, scale: [0, 1, 5, 7, 8],  step: 0.19,  bass: 'sawtooth', lead: 'square',   beat: [0, 4, 8, 12],  melody: [0, 1, 0, 3, 0, 1, 4, 3] },
+    { root: 65.41, scale: [0, 2, 3, 7, 10], step: 0.26,  bass: 'sine',     lead: 'sine',     beat: [0],            melody: [4, 2, 3, 1, 4, 3, 0, 2] },
+    { root: 49,    scale: [0, 2, 4, 7, 9],  step: 0.23,  bass: 'triangle', lead: 'triangle', beat: [0, 6, 8],      melody: [0, 2, 1, 3, 2, 4, 3, 1] },
+    { root: 51.91, scale: [0, 1, 4, 5, 8],  step: 0.2,   bass: 'triangle', lead: 'sawtooth', beat: [0, 6, 10],     melody: [2, 1, 0, 1, 4, 3, 2, 1] },
+  ],
+  startMusic(theme = 0) {
     if (!this.ctx || this._musicTimer) return;
-    const scale = [0, 3, 5, 7, 10]; // minor pentatonic
-    const root = 55; // A1
+    const tune = this.TUNES[theme % this.TUNES.length];
+    const note = (deg, octave) => tune.root * octave * Math.pow(2, tune.scale[((deg % 5) + 5) % 5] / 12);
+    const quiet = tune.lead === 'sawtooth' || tune.lead === 'square' ? 0.45 : 1;   // harsh waves play softer
     this._musicStep = 0;
-    const stepDur = 0.22;
     const tick = () => {
       if (!this.musicOn) return;
       const s = this._musicStep++;
-      const bar = Math.floor(s / 16) % 4;
+      const inBar = s % 16, bar = Math.floor(s / 16) % 4;
       if (s % 4 === 0) {
-        const n = root * Math.pow(2, scale[bar % scale.length] / 12);
-        this.tone(n, 0.42, { type: 'triangle', vol: 0.22, dest: this.musicGain });
+        const n = note(bar === 3 ? 3 : bar, 1);
+        this.tone(n, 0.42, { type: tune.bass, vol: 0.2 * (tune.bass === 'sawtooth' ? 0.45 : 1), dest: this.musicGain });
         this.tone(n * 0.5, 0.42, { type: 'sine', vol: 0.18, dest: this.musicGain });
       }
+      if (tune.beat.includes(inBar)) this.tone(90, 0.12, { type: 'sine', vol: 0.32, slide: -50, dest: this.musicGain });
       if (s % 2 === 1) this.noiseToMusic(0.03, 7000, 0.03);
-      if (s % 16 === 8 || (s % 32 === 22)) {
-        const n = root * 4 * Math.pow(2, scale[(s / 2 | 0) % scale.length] / 12);
-        this.tone(n, 0.5, { type: 'sine', vol: 0.07, dest: this.musicGain, slide: -6 });
+      // a phrase of eight notes, every other bar, so the tune breathes
+      if (bar % 2 === 1 && s % 2 === 0) {
+        const deg = tune.melody[inBar / 2] + (bar === 3 ? 1 : 0);
+        this.tone(note(deg, 4), 0.3, { type: tune.lead, vol: 0.06 * quiet, dest: this.musicGain, slide: -4 });
       }
     };
-    this._musicTimer = setInterval(tick, stepDur * 1000);
+    this._musicTimer = setInterval(tick, tune.step * 1000);
   },
   noiseToMusic(dur, freq, vol) {
     if (!this.ctx) return;

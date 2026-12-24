@@ -318,7 +318,7 @@ function beginFight() {
   G.fx = new ParticleSystem(700);
   show('fight');
   $('pause').classList.add('hidden');
-  AudioSys.startMusic();
+  AudioSys.startMusic(G.match.seed % 6);
 }
 
 function onStartSetup() {
