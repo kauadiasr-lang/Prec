@@ -125,7 +125,7 @@ function keepRoomAlive() {
 
 function bindRoom() {
   setInterval(keepRoomAlive, 2000);
-  window.addEventListener('pagehide', () => { if (ROOM && G.net) G.net.send({ t: 'leave' }); });
+  window.addEventListener('pagehide', () => { if (ROOM && G.net && G.view === 'room') G.net.send({ t: 'leave' }); });   // fights have their own limit
   $('btn-ready').addEventListener('click', toggleReady);
   $('btn-leave-room').addEventListener('click', () => {
     if (G.net) G.net.send({ t: 'leave' });
