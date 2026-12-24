@@ -30,3 +30,5 @@ Put the 3x2 weapon sheet (magenta background; knife, hammer, sword / spear, gaun
 ## Race features
 
 `js/racedraw.js` draws horns, tails, ears, tusks, beards, implants and stitches over the painted fighters. `BODY` holds the eye and hip position of every pose of every style; update it when a fighter sheet changes.
+
+After cutting, run `python3 tools/clean_floor.py` once to remove leftovers of the painted ground.
