@@ -17,10 +17,10 @@ class Bot {
   decide(me, opp) {
     if (me.state === 'ko' || me.state === 'stun') return 0;
     const r = () => this.rng.next();
-    // the easy robot stops to think now and then
-    if (this.level < 0.8) {
+    // the easy robot stops to think now and then; less often the closer it gets to normal
+    if (this.level < 1) {
       if (this.rest > 0) { this.rest--; return 0; }
-      if (r() < 0.012) { this.rest = 20 + Math.floor(r() * 30); return 0; }
+      if (r() < 0.012 * Math.min(1, (1 - this.level) * 2)) { this.rest = 20 + Math.floor(r() * 30); return 0; }
     }
     if (superReady(me) && me.onGround && Math.abs(opp.x - me.x) < 420 && !opp.blocking && r() < 0.06 * this.level) return BTN.SP | BTN.WP;
     let bits = 0;

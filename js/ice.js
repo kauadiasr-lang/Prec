@@ -19,7 +19,7 @@ const TURN_SERVERS = [];
 
 /* Raise this whenever the rules of the fight change: two different versions
    cannot play each other (tools/stamp.py also puts it on the file links). */
-const GAME_VERSION = '72';
+const GAME_VERSION = '73';
 
 const RTC_CONFIG = {
   iceServers: [{ urls: ['stun:stun.l.google.com:19302', 'stun:stun.cloudflare.com:3478'] }, ...TURN_SERVERS],
