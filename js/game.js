@@ -507,6 +507,8 @@ function onNetMessage(msg) {
     if (Number.isInteger(f) && Number.isInteger(b) && f >= G.match.frame && f < G.match.frame + 600) {
       G.ls.put(1 - G.localIdx, f, b);
     }
+  } else if (msg.t === 'quit' && G.netMode && ROOM && msg.n === ROOM.games) {
+    forfeit(1 - G.localIdx);
   } else if (msg.t === 'abort') {
     setLobbyStatus(String(msg.reason || 'Partida cancelada.'));
     closeNet();
@@ -923,6 +925,30 @@ function rememberChoices() {
   G.rememberSoldier = name => { saved.soldier = name; keep(); };
 }
 
+/* Against the robot this pauses. Online the fight goes on behind the menu. */
+function toggleMenu() {
+  const open = $('pause').classList.contains('hidden');
+  G.paused = open && !G.netMode;
+  if (open) {
+    $('pause-title').textContent = G.netMode ? 'MENU · a luta continua' : 'PAUSA';
+    $('btn-quit').textContent = G.netMode ? 'Desistir e voltar à sala' : G.training ? 'Sair do treino' : 'Desistir';
+    $('pause-info').innerHTML = G.match.fighters.map((f, i) => heroSheet(f.hero, G.versus ? `Jogador ${i + 1}` : i === G.localIdx ? 'Você' : '')).join('') + moveList();
+  }
+  $('pause').classList.toggle('hidden', !open);
+}
+
+/* Giving up online: the other side wins and both go back to the room. */
+function forfeit(loser) {
+  if (!ROOM || !G.match || G.finishing) return;
+  G.finishing = true;                              // the match's own ending no longer counts
+  AudioSys.stopMusic();
+  const scores = [0, 0];
+  scores[1 - loser] = ROUNDS_TO_WIN;
+  $('pause').classList.add('hidden');
+  backToRoom(1 - loser, scores);
+  $('room-last').textContent = ROOM.last += loser === G.localIdx ? ' · você desistiu' : ' · seu amigo desistiu';
+}
+
 function bindUI() {
   let muted = false;
   try { muted = localStorage.getItem('prec-muted') === '1'; } catch (e) { /* no storage */ }
@@ -947,10 +973,11 @@ function bindUI() {
   on('btn-host', onHost);
   on('btn-host-connect', onHostConnect);
   on('btn-guest-join', onGuestJoin);
-  on('btn-resume', () => { G.paused = false; $('pause').classList.add('hidden'); });
+  on('btn-resume', toggleMenu);
   on('btn-quit', () => {
     G.paused = false;
-    if (G.netMode) { closeNet(); }
+    if (G.netMode && ROOM) { G.net.send({ t: 'quit', n: ROOM.games }); forfeit(G.localIdx); return; }
+    if (G.netMode) closeNet();
     G.match = null;
     AudioSys.stopMusic();
     show('menu');
@@ -984,11 +1011,7 @@ function bindUI() {
 
   window.addEventListener('keydown', e => {
     if (G.versus && G.view === 'fight' && ['Slash', 'IntlRo', 'ArrowLeft', 'ArrowRight'].includes(e.code)) e.preventDefault();
-    if (e.code === 'Escape' && G.view === 'fight' && !G.netMode && G.match && !G.match.over) {
-      G.paused = !G.paused;
-      if (G.paused) $('pause-info').innerHTML = G.match.fighters.map((f, i) => heroSheet(f.hero, G.versus ? `Jogador ${i + 1}` : i === G.localIdx ? 'Você' : '')).join('') + moveList();
-      $('pause').classList.toggle('hidden', !G.paused);
-    }
+    if (e.code === 'Escape' && G.view === 'fight' && G.match && !G.match.over && (!G.netMode || ROOM)) toggleMenu();
   });
   // on a phone the presentation covers the buttons: tapping it says "ready"
   $('intro').addEventListener('click', () => { if (onTouch()) G.press = (G.press || 0) | BTN.LP; });

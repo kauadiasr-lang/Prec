@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>PREC // Duelo Procedural</title>
 <link rel="icon" href="data:,">
-<link rel="stylesheet" href="style.css?v=27">
+<link rel="stylesheet" href="style.css?v=28">
 </head>
 <body>
   <button id="btn-sound" type="button" title="Ligar ou desligar o som (M)" aria-label="Som">🔊</button>
@@ -145,7 +145,7 @@
       </div>
       <div id="announce"></div>
       <div id="pause" class="hidden">
-        <p>PAUSA</p>
+        <p id="pause-title">PAUSA</p>
         <div id="pause-info"></div>
         <div class="pause-buttons"><button id="btn-resume">Continuar</button>
         <button id="btn-quit" class="danger">Desistir</button></div>
@@ -200,7 +200,7 @@
       <h3>Adversário</h3>
       <p><b>Robô:</b> a CPU luta contra você, em três dificuldades. <b>Treino:</b> o rival fica parado e não há tempo; para sair, pause.</p>
       <p><b>Mesmo computador:</b> Jogador 1 usa WASD e J K L U I. Jogador 2 usa as setas e, no teclado numérico, 1 soco, 2 forte, 3 especial, 5 arma, 0 bloqueio (sem teclado numérico: vírgula, ponto, a tecla seguinte, a tecla ao lado do L e Shift direito). Dois controles também funcionam. Se o teclado falhar com muitas teclas juntas, use controles.</p>
-      <p><b>Código:</b> um jogador cria a sala e passa 5 letras; o outro digita e entra. Na sala, os dois tocam em Pronto, e depois da luta podem pedir revanche. A luta vai direto entre os dois aparelhos; só o encontro usa um servidor público (PeerJS), por onde passam os endereços de rede dos dois. VPN, firewall ou algumas redes podem bloquear a ligação direta; nesse caso a tela diz o que foi testado. Jogue apenas com quem você conhece.</p>
+      <p><b>Código:</b> um jogador cria a sala e passa 5 letras; o outro digita e entra. Na sala, os dois tocam em Pronto, e depois da luta podem pedir revanche. Durante a luta, Esc (ou o botão de pausa) abre o menu para desistir e voltar à sala; a luta não para. A luta vai direto entre os dois aparelhos; só o encontro usa um servidor público (PeerJS), por onde passam os endereços de rede dos dois. VPN, firewall ou algumas redes podem bloquear a ligação direta; nesse caso a tela diz o que foi testado. Jogue apenas com quem você conhece.</p>
       <h3>Sinestesia</h3>
       <p>Cada herói tem uma cor, um timbre, uma escala e um formato de partícula. Os golpes e o especial dele soam e brilham com essa assinatura.</p>
       <p>Cada herói também tem uma raça. A raça com o lutador (ninja, monge, brigão, samurai, cavaleiro ou místico) forma uma sinergia que age sozinha, mostrada no cartão do soldado.</p>
@@ -213,27 +213,27 @@
 
 </div>
 
-<script src="js/core.js?v=27"></script>
-<script src="js/heroes.js?v=27"></script>
-<script src="js/races.js?v=27"></script>
-<script src="js/weapons.js?v=27"></script>
-<script src="js/arts.js?v=27"></script>
-<script src="js/fight.js?v=27"></script>
-<script src="js/balance.js?v=27"></script>
-<script src="js/atlas.js?v=27"></script>
-<script src="js/elements.js?v=27"></script>
-<script src="js/sprites.js?v=27"></script>
-<script src="js/weapondraw.js?v=27"></script>
-<script src="js/artsdraw.js?v=27"></script>
-<script src="js/specialsdraw.js?v=27"></script>
-<script src="js/render.js?v=27"></script>
-<script src="js/bot.js?v=27"></script>
-<script src="js/ice.js?v=27"></script>
-<script src="js/net.js?v=27"></script>
-<script src="js/touch.js?v=27"></script>
-<script src="js/vendor/peerjs.min.js?v=27"></script>
-<script src="js/room.js?v=27"></script>
-<script src="js/friends.js?v=27"></script>
-<script src="js/game.js?v=27"></script>
+<script src="js/core.js?v=28"></script>
+<script src="js/heroes.js?v=28"></script>
+<script src="js/races.js?v=28"></script>
+<script src="js/weapons.js?v=28"></script>
+<script src="js/arts.js?v=28"></script>
+<script src="js/fight.js?v=28"></script>
+<script src="js/balance.js?v=28"></script>
+<script src="js/atlas.js?v=28"></script>
+<script src="js/elements.js?v=28"></script>
+<script src="js/sprites.js?v=28"></script>
+<script src="js/weapondraw.js?v=28"></script>
+<script src="js/artsdraw.js?v=28"></script>
+<script src="js/specialsdraw.js?v=28"></script>
+<script src="js/render.js?v=28"></script>
+<script src="js/bot.js?v=28"></script>
+<script src="js/ice.js?v=28"></script>
+<script src="js/net.js?v=28"></script>
+<script src="js/touch.js?v=28"></script>
+<script src="js/vendor/peerjs.min.js?v=28"></script>
+<script src="js/room.js?v=28"></script>
+<script src="js/friends.js?v=28"></script>
+<script src="js/game.js?v=28"></script>
 </body>
 </html>
