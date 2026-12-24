@@ -339,14 +339,32 @@ function crescent(ctx, el, r, t) {
   ctx.globalAlpha = 1;
 }
 
+/* Two stems twisted round each other, thinning towards the tip, with leaves. */
 function vine(ctx, x0, y0, x1, y1, bend, width) {
   const cx = (x0 + x1) / 2 + bend, cy = (y0 + y1) / 2;
+  const len = Math.hypot(x1 - x0, y1 - y0) || 1, nx = -(y1 - y0) / len, ny = (x1 - x0) / len;
+  const steps = Math.max(8, Math.round(len / 9));
+  const at = (i, side) => {
+    const k = i / steps, u = 1 - k;
+    const wave = Math.sin(k * len / 17) * width * 0.9 * side * (1 - k * 0.6);
+    return [u * u * x0 + 2 * u * k * cx + k * k * x1 + nx * wave, u * u * y0 + 2 * u * k * cy + k * k * y1 + ny * wave];
+  };
   ctx.lineCap = 'round';
-  for (const [w, color] of [[width + 3, '#17101a'], [width, '#3d7a2a'], [width * 0.35, '#8fd05a']]) {
-    ctx.lineWidth = w; ctx.strokeStyle = color;
-    ctx.beginPath(); ctx.moveTo(x0, y0); ctx.quadraticCurveTo(cx, cy, x1, y1); ctx.stroke();
+  for (const [side, color] of [[-1, '#2f6322'], [1, '#4f9a34']]) {
+    for (const [extra, paint] of [[3, '#17101a'], [0, color]]) {
+      ctx.strokeStyle = paint;
+      for (let i = 0; i < steps; i++) {
+        ctx.lineWidth = width * (1.25 - 0.75 * i / steps) + extra;
+        ctx.beginPath(); ctx.moveTo(...at(i, side)); ctx.lineTo(...at(i + 1, side)); ctx.stroke();
+      }
+    }
   }
-  leaf(ctx, (x0 + 2 * cx + x1) / 4, cy, width + 2, bend > 0 ? -0.6 : 3.7);
+  const angle = Math.atan2(y1 - y0, x1 - x0);
+  for (let i = 2; i < steps - 1; i += 3) {
+    const [x, y] = at(i, i % 2 ? 1 : -1);
+    leaf(ctx, x, y, width + 3, angle + (i % 2 ? 1.1 : -1.1));
+  }
+  leaf(ctx, x1, y1, width + 5, angle);
 }
 
 /* Draws one projectile or stage object. Returns true if it is one of ours. */
