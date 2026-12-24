@@ -803,6 +803,17 @@ function newMenuHeroes() {
   G.menuHeroes = [a, b];
 }
 
+/* The commands that are not one key each, for the pause screen. */
+function moveList() {
+  const guard = G.versus ? 'I (J2: 0)' : 'I', jab = G.versus ? 'J (J2: 1)' : 'J';
+  return `<div class="moves">
+    <p><i>Agarrar</i> segure ${guard} e aperte ${jab} — passa pela defesa</p>
+    <p><i>Aparar</i> levante a guarda bem na hora do golpe</p>
+    <p><i>Escapar</i> agache de golpes altos e projéteis; pule os golpes do chão</p>
+    <p><i>Não repita</i> o mesmo golpe enfraquece; errar deixa você aberto</p>
+  </div>`;
+}
+
 /* What a fighter can do, for the pause screen (luck mode has no other card). */
 function heroSheet(h, who) {
   const sp = SPECIALS.find(s => s.key === h.special), pa = PASSIVES.find(p => p.key === h.passive);
@@ -908,7 +919,7 @@ function bindUI() {
     if (G.versus && G.view === 'fight' && ['Slash', 'IntlRo', 'ArrowLeft', 'ArrowRight'].includes(e.code)) e.preventDefault();
     if (e.code === 'Escape' && G.view === 'fight' && !G.netMode && G.match && !G.match.over) {
       G.paused = !G.paused;
-      if (G.paused) $('pause-info').innerHTML = G.match.fighters.map((f, i) => heroSheet(f.hero, G.versus ? `Jogador ${i + 1}` : i === G.localIdx ? 'Você' : '')).join('');
+      if (G.paused) $('pause-info').innerHTML = G.match.fighters.map((f, i) => heroSheet(f.hero, G.versus ? `Jogador ${i + 1}` : i === G.localIdx ? 'Você' : '')).join('') + moveList();
       $('pause').classList.toggle('hidden', !G.paused);
     }
   });

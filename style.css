@@ -197,3 +197,19 @@ body.touch #opp-local { display: none; }
 #btn-sound:hover, #btn-sound:focus-visible { opacity: 1; }
 body.touch #btn-sound { top: 6px; bottom: auto; }
 #intro #intro-skip { color: #ffcf3a; font-weight: 700; }
+/* the three soldiers side by side, so they can be compared */
+@media (min-width: 1000px) {
+  #v-fixed { width: min(1280px, 100%); }
+  #v-fixed .cols { grid-template-columns: 3fr 1fr; }
+  #roster { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; align-items: stretch; }
+  #roster .slot { grid-template-rows: 1fr auto; align-content: stretch; }
+  #roster .slot > button { align-self: end; }
+}
+#pause-info .moves { grid-column: 1 / -1; font-size: 13px; }
+/* the pause must fit and hide what is under it */
+#pause { background: rgba(8,4,14,.96); overflow-y: auto; justify-content: safe center; gap: 8px; }
+#pause > p { margin: 0; font-size: 22px; }
+#pause > button { flex: none; padding: 7px 16px; }
+#pause .pause-buttons { display: flex; gap: 10px; flex: none; }
+#pause-info .moves p { margin: 2px 0; }
+#pause-info .moves i { display: inline; margin-right: 6px; }
