@@ -835,11 +835,7 @@ function finishMatch() {
   else { title = 'DERROTA'; G.meta.stats.losses++; }
   if (m && m.mode === 'fixed') reward = winner === G.localIdx ? Math.round(WIN_REWARD * (G.netMode ? 1 : LEVEL_REWARD[G.level])) : LOSS_REWARD;
   G.meta.coins += reward;
-  const fought = m && m.mode === 'fixed' && m.fighters[G.localIdx].hero.name;
-  if (fought && winner >= 0 && G.meta.roster.some(h => h.name === fought)) {
-    const rec = G.meta.record[fought] || (G.meta.record[fought] = [0, 0]);
-    rec[winner === G.localIdx ? 0 : 1]++;
-  }
+  if (winner >= 0) countRecord(m, winner === G.localIdx);
   const streak = G.netMode ? null : countStreak(winner === G.localIdx, winner >= 0 && winner !== G.localIdx);
   saveMeta();
   const mine = scores[G.localIdx], theirs = scores[1 - G.localIdx];
@@ -850,6 +846,14 @@ function finishMatch() {
   const streakText = streak ? ` · Vitórias seguidas no ${{ facil: 'fácil', normal: 'normal', dificil: 'difícil' }[G.level]}: ${streak[0]} (recorde ${streak[1]})` : '';
   showResult(title, `Rounds: ${mine} × ${theirs}`, reward, rewardText + streakText);
   closeNet();
+}
+
+/* The soldier's own wins and losses (Modo Fixo). */
+function countRecord(m, won) {
+  const name = m && m.mode === 'fixed' && m.fighters[G.localIdx].hero.name;
+  if (!name || !G.meta.roster.some(h => h.name === name)) return;
+  const rec = G.meta.record[name] || (G.meta.record[name] = [0, 0]);
+  rec[won ? 0 : 1]++;
 }
 
 /* Winning streak against the robot, one per difficulty. A draw keeps it. */
@@ -1151,7 +1155,13 @@ function bindUI() {
     G.paused = false;
     if (G.netMode && ROOM) { G.net.send({ t: 'quit', n: ROOM.games }); forfeit(G.localIdx); return; }
     if (G.netMode) closeNet();
-    else if (!G.training && !G.versus && G.match && !G.match.over) { countStreak(false, true); saveMeta(); }
+    else if (!G.training && !G.versus && G.match && !G.match.over) {   // giving up is a defeat
+      countStreak(false, true);
+      G.meta.stats.matches++;
+      G.meta.stats.losses++;
+      countRecord(G.match, false);
+      saveMeta();
+    }
     G.match = null;
     AudioSys.stopMusic();
     show('menu');
