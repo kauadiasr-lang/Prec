@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>PREC // Duelo Procedural</title>
 <link rel="icon" href="data:,">
-<link rel="stylesheet" href="style.css?v=18">
+<link rel="stylesheet" href="style.css?v=19">
 </head>
 <body>
   <button id="btn-sound" type="button" title="Ligar ou desligar o som (M)" aria-label="Som">🔊</button>
@@ -188,47 +188,52 @@
       <h3>Modos</h3>
       <p><b>Modo Fixo:</b> você começa com 1000 moedas. Sortear um soldado custa 200. Seu time guarda até 3 soldados; para trocar, apague um. Antes de cada partida escolha um soldado.</p>
       <p><b>Modo Sorte:</b> a cada rodada são sorteados dois heróis novos, um para cada lado. Nenhum herói se repete na mesma partida.</p>
-      <h3>Adversário</h3>
-      <p><b>Como lutar bem:</b> contra quem só defende, segure a defesa (I) e aperte soco (J): é o <b>agarrão</b>. repetir o mesmo golpe o enfraquece. Errar ou bater na defesa deixa você aberto. Levantar a guarda bem na hora do golpe <b>apara</b> e atordoa o rival. Acertar quem está atacando é um <b>contra-golpe</b>. Agachar escapa de golpes altos e projéteis; pular escapa de golpes do chão.</p>
-      <p><b>Treino:</b> o rival fica parado e não há tempo, para testar os poderes. Para sair, pause.</p>
-      <p><b>Mesmo computador:</b> Jogador 1 usa WASD e J K L U I. Jogador 2 usa as setas e, no teclado numérico, 1 soco, 2 forte, 3 especial, 5 arma, 0 bloqueio (sem teclado numérico: vírgula, ponto, a tecla seguinte, a tecla ao lado do L e Shift direito). Dois controles também funcionam. Se o teclado falhar com muitas teclas juntas, use controles.</p>
-      <p><b>Robô:</b> a CPU luta contra você. <b>Código:</b> um jogador cria a sala e passa 5 letras; o outro digita e entra. A luta vai direto entre os dois aparelhos; só o encontro usa um servidor público (PeerJS), por onde passam os endereços de rede dos dois. VPN, firewall ou algumas redes podem bloquear a ligação direta; nesse caso a tela diz o que foi testado. Jogue apenas com quem você conhece.</p>
       <h3>Controles</h3>
-      <p>A/D mover · W pular · S agachar · I bloquear (agachado bloqueia golpes baixos) · J soco leve · K golpe forte · L especial · U poder da arma · S+J chute baixo · S+K rasteira · no ar, J/K chute aéreo.</p>
+      <p>A/D mover · W pular · S agachar · I bloquear (agachado bloqueia golpes baixos) · J soco · K golpe forte · L especial · U poder da arma · S+J chute baixo · S+K rasteira · no ar, J/K chute aéreo · M som · Esc pausa.</p>
       <p><b>Celular:</b> os botões aparecem abaixo da arena (deite o aparelho para ver tudo maior). <b>Controle:</b> A soco, B forte, X especial, Y arma, gatilhos bloqueiam, Start pausa.</p>
+      <h3>Como lutar bem</h3>
+      <p><b>Cada arma luta de um jeito:</b> J e K usam a arma do herói. A faca corta duas vezes, o martelo desgasta a defesa, a espada pega quem pula, a lança alcança longe, as manoplas jogam o rival para o alto e o arco atira flechas.</p>
+      <p><b>Agarrão:</b> contra quem só defende, segure a defesa e aperte soco.</p>
+      <p><b>Aparar:</b> levante a guarda bem na hora do golpe para atordoar o rival. <b>Contra-golpe:</b> acerte quem está atacando.</p>
+      <p><b>Não aperte sempre o mesmo botão:</b> o golpe repetido enfraquece, e errar ou bater na defesa deixa você aberto.</p>
+      <p><b>Escapar:</b> agachar escapa de golpes altos e projéteis; pular escapa de golpes do chão e passa por cima do rival.</p>
+      <h3>Adversário</h3>
+      <p><b>Robô:</b> a CPU luta contra você, em três dificuldades. <b>Treino:</b> o rival fica parado e não há tempo; para sair, pause.</p>
+      <p><b>Mesmo computador:</b> Jogador 1 usa WASD e J K L U I. Jogador 2 usa as setas e, no teclado numérico, 1 soco, 2 forte, 3 especial, 5 arma, 0 bloqueio (sem teclado numérico: vírgula, ponto, a tecla seguinte, a tecla ao lado do L e Shift direito). Dois controles também funcionam. Se o teclado falhar com muitas teclas juntas, use controles.</p>
+      <p><b>Código:</b> um jogador cria a sala e passa 5 letras; o outro digita e entra. Na sala, os dois tocam em Pronto, e depois da luta podem pedir revanche. A luta vai direto entre os dois aparelhos; só o encontro usa um servidor público (PeerJS), por onde passam os endereços de rede dos dois. VPN, firewall ou algumas redes podem bloquear a ligação direta; nesse caso a tela diz o que foi testado. Jogue apenas com quem você conhece.</p>
       <h3>Sinestesia</h3>
       <p>Cada herói tem uma cor, um timbre, uma escala e um formato de partícula. Os golpes e o especial dele soam e brilham com essa assinatura.</p>
       <p>Cada herói também tem uma raça. A raça com o lutador (ninja, monge, brigão, samurai, cavaleiro ou místico) forma uma sinergia que age sozinha, mostrada no cartão do soldado.</p>
       <p>Cada herói carrega uma arma. A arma e o elemento juntos formam uma das 42 classes, mostrada no cartão do soldado: algumas dão um poder especial na tecla U, outras são passivas ou sinergias que agem sozinhas (nelas, U usa o poder básico da arma).</p>
       <p>Vantagem de +15% de dano: Água → Fogo → Gelo → Natureza → Raio → Sombra → Arcano → Água.</p>
       <h3>Vencendo</h3>
-      <p>Melhor de três rounds. Vence quem zerar a vida do rival ou tiver mais vida quando o tempo acabar.</p>
+      <p>Melhor de três rounds de 99 segundos. Vence quem zerar a vida do rival ou tiver mais vida quando o tempo acabar.</p>
     </div>
   </section>
 
 </div>
 
-<script src="js/core.js?v=18"></script>
-<script src="js/heroes.js?v=18"></script>
-<script src="js/races.js?v=18"></script>
-<script src="js/weapons.js?v=18"></script>
-<script src="js/arts.js?v=18"></script>
-<script src="js/fight.js?v=18"></script>
-<script src="js/balance.js?v=18"></script>
-<script src="js/atlas.js?v=18"></script>
-<script src="js/elements.js?v=18"></script>
-<script src="js/sprites.js?v=18"></script>
-<script src="js/weapondraw.js?v=18"></script>
-<script src="js/artsdraw.js?v=18"></script>
-<script src="js/specialsdraw.js?v=18"></script>
-<script src="js/render.js?v=18"></script>
-<script src="js/bot.js?v=18"></script>
-<script src="js/ice.js?v=18"></script>
-<script src="js/net.js?v=18"></script>
-<script src="js/touch.js?v=18"></script>
-<script src="js/vendor/peerjs.min.js?v=18"></script>
-<script src="js/room.js?v=18"></script>
-<script src="js/friends.js?v=18"></script>
-<script src="js/game.js?v=18"></script>
+<script src="js/core.js?v=19"></script>
+<script src="js/heroes.js?v=19"></script>
+<script src="js/races.js?v=19"></script>
+<script src="js/weapons.js?v=19"></script>
+<script src="js/arts.js?v=19"></script>
+<script src="js/fight.js?v=19"></script>
+<script src="js/balance.js?v=19"></script>
+<script src="js/atlas.js?v=19"></script>
+<script src="js/elements.js?v=19"></script>
+<script src="js/sprites.js?v=19"></script>
+<script src="js/weapondraw.js?v=19"></script>
+<script src="js/artsdraw.js?v=19"></script>
+<script src="js/specialsdraw.js?v=19"></script>
+<script src="js/render.js?v=19"></script>
+<script src="js/bot.js?v=19"></script>
+<script src="js/ice.js?v=19"></script>
+<script src="js/net.js?v=19"></script>
+<script src="js/touch.js?v=19"></script>
+<script src="js/vendor/peerjs.min.js?v=19"></script>
+<script src="js/room.js?v=19"></script>
+<script src="js/friends.js?v=19"></script>
+<script src="js/game.js?v=19"></script>
 </body>
 </html>

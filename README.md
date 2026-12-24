@@ -16,7 +16,7 @@ Duelo 1x1 estilo Mortal Kombat em HTML5, CSS e JavaScript puro (Canvas 2D e WebA
 - Nenhum herói se repete dentro da mesma partida (nome e cor são únicos).
 - Não gera moedas.
 
-Os dois modos são melhor de três rounds. Vence quem zerar a vida do rival, ou quem tiver mais vida quando o tempo acabar (60 s).
+Os dois modos são melhor de três rounds. Vence quem zerar a vida do rival, ou quem tiver mais vida quando o tempo acabar (99 s).
 
 ## Adversário
 
