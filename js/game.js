@@ -797,6 +797,7 @@ function padMenu() {
     if (button && !button.disabled && !button.classList.contains('hidden')) button.click();
   }
   menuStart = start;
+  padStart = start;                                 // the same press must not pause the next fight
 }
 
 function frame(now) {
