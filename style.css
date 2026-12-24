@@ -247,3 +247,7 @@ body.touch #intro { cursor: pointer; }
 /* Three result buttons do not fit side by side on a narrow phone. */
 #v-result .actions { flex-wrap: wrap; justify-content: center; }
 @media (max-width: 520px) { #result-winner canvas { width: 120px; } }
+
+/* Fingers on the arena are for playing: no double-tap zoom, text selection or "save image". */
+#v-fight { touch-action: manipulation; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+#stage { -webkit-tap-highlight-color: transparent; }
