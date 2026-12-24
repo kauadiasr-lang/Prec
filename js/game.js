@@ -871,6 +871,12 @@ function showResult(title, text, reward, rewardText) {
   const played = !G.disconnected && !!G.tally && !!G.match;
   $('result-stats').textContent = played ? fightSummary() : '';
   $('btn-rematch').classList.toggle('hidden', !played || G.netMode || !G.rematch);
+  const hero = played && G.match.winner >= 0 ? G.match.fighters[G.match.winner].hero : null;
+  $('result-winner').classList.toggle('hidden', !hero);
+  if (hero) {
+    paintPortrait($('result-winner').querySelector('canvas'), hero);
+    $('result-winner').querySelector('figcaption').textContent = hero.name;
+  }
   $('result-title').textContent = title;
   $('result-score').textContent = text;
   $('result-reward').textContent = rewardText || (reward ? `+${reward} moedas` : '');

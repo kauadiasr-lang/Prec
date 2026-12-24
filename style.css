@@ -232,3 +232,8 @@ body.touch #intro { cursor: pointer; }
 #v-lobby.invited .cols .box:last-child { order: -1; }
 
 .pick:focus-visible { outline: 3px solid var(--gold); outline-offset: 2px; }
+
+#result-winner { margin: 0 auto 4px; text-align: center; }
+#result-winner canvas { width: 170px; height: auto; border: 2px solid var(--gold); border-radius: 10px; background: linear-gradient(180deg, #05040a, #1a1224); }
+#result-winner figcaption { font-weight: 700; margin-top: 4px; }
+@media (max-height: 560px) { #result-winner { display: none; } }   /* the buttons matter more on a short screen */
