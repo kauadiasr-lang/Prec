@@ -63,8 +63,8 @@ function pointedEar(c, u, len, skin, shade) {
 }
 function beard(c, u) {
   c.save();
-  c.translate(-0.02 * u, 0.11 * u);
-  c.scale(0.76, 0.76);
+  c.translate(0, 0.04 * u);
+  c.scale(1.02, 1.02);
   const dark = '#8a3b16', mid = '#b45a22', lit = '#da8338';
   rShape(c, u, [[-0.36, 0.1], [-0.16, 0.3, 0.1, 0.24], [0.26, 0.28], [0.34, 0.62, 0.16, 0.9], [0.1, 0.72], [0.0, 1.14], [-0.12, 0.82], [-0.3, 1.0], [-0.52, 0.55, -0.36, 0.1]], mid);
   rShape(c, u, [[-0.34, 0.22], [-0.4, 0.55, -0.27, 0.86], [-0.2, 0.55, -0.22, 0.32]], dark, 0);
@@ -171,13 +171,13 @@ function raceTail(c, u, hx, hy, floor, lying, t, def) {
     const a = (1 - k) ** 3, b = 3 * (1 - k) ** 2 * k, d = 3 * (1 - k) * k * k, e = k ** 3;
     return [a * p0[0] + b * p1[0] + d * p2[0] + e * p3[0], Math.min(floor - 3, a * p0[1] + b * p1[1] + d * p2[1] + e * p3[1])];
   };
-  const pts = Array.from({ length: 64 }, (_, i) => at(i / 63));
-  const radius = i => u * def.thick * 0.5 * (1 - i / 63 * 0.78);
+  const pts = Array.from({ length: 150 }, (_, i) => at(i / 149));
+  const radius = i => u * def.thick * 0.5 * (1 - i / 149 * 0.74);
   const pass = (color, grow, shift) => {
     c.fillStyle = color;
     pts.forEach(([x, y], i) => { c.beginPath(); c.arc(x, y - radius(i) * shift, Math.max(1, radius(i) * (1 - shift) + grow), 0, TAU); c.fill(); });
   };
-  if (def.spikes) for (let i = 9; i < 60; i += 9) {
+  if (def.spikes) for (let i = 20; i < 140; i += 20) {
     const [x, y] = pts[i], r = radius(i);
     c.beginPath(); c.moveTo(x - r * 0.9, y - r * 0.4); c.lineTo(x - r * 0.1, y - r * 2.1); c.lineTo(x + r * 0.9, y - r * 0.4); c.closePath();
     c.strokeStyle = INK; c.lineWidth = u * 0.09; c.lineJoin = 'round'; c.stroke(); c.fillStyle = '#d8c48c'; c.fill();
@@ -186,7 +186,7 @@ function raceTail(c, u, hx, hy, floor, lying, t, def) {
   pass(def.dark, 0, 0);
   pass(def.main, 0, 0.28);
   if (!def.spikes) {                                  // the demon's spade tip
-    const [x, y] = pts[63], [bx, by] = pts[54];
+    const [x, y] = pts[149], [bx, by] = pts[128];
     c.save(); c.translate(x, y); c.rotate(Math.atan2(y - by, x - bx));
     c.beginPath(); c.moveTo(u * 0.34, 0); c.lineTo(-u * 0.04, -u * 0.19); c.lineTo(u * 0.04, 0); c.lineTo(-u * 0.04, u * 0.19); c.closePath();
     c.strokeStyle = INK; c.lineWidth = u * 0.09; c.lineJoin = 'round'; c.stroke(); c.fillStyle = def.main; c.fill();
