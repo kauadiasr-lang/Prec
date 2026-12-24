@@ -251,3 +251,6 @@ body.touch #intro { cursor: pointer; }
 /* Fingers on the arena are for playing: no double-tap zoom, text selection or "save image". */
 #v-fight { touch-action: manipulation; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
 #stage { -webkit-tap-highlight-color: transparent; }
+
+/* the tower sets its own difficulty */
+#v-setup:has(input[value=tower]:checked) #level-box { display: none; }

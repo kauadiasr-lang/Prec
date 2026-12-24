@@ -24,6 +24,7 @@ As lutas acontecem em seis cenários (cidade, templo, caverna, geleira, floresta
 
 - **Robô:** a CPU luta contra você. No Modo Fixo o robô também recebe um herói sorteado, único em relação ao seu. O resultado mostra suas vitórias seguidas e o recorde de cada dificuldade.
 - **Revanche:** ao fim da luta, repete os mesmos lutadores; a tela mostra golpes, maior combo, aparos e agarrões.
+- **Torre:** dez robôs em sequência, cada um mais difícil, sem escolher dificuldade. Cada andar paga como a dificuldade equivalente (1–3 fácil, 4–7 normal, 8–10 difícil); perder volta ao primeiro. O melhor andar fica salvo.
 - **Treino:** o rival fica parado, não há tempo e a vida volta sozinha. Mostra o dano de cada sequência. Para testar os poderes.
 - **Amigo no mesmo computador:** Jogador 1 usa WASD e J K L U I; Jogador 2 usa as setas e o teclado numérico (1 soco, 2 forte, 3 especial, 5 arma, 0 bloqueio), ou dois controles. Funciona sem internet e não gera moedas.
 - **Código:** jogo entre dois aparelhos.

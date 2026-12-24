@@ -74,7 +74,7 @@ const KEYMAP_P2 = [
 /* ---------------- save ---------------- */
 
 function defaultMeta() {
-  return { coins: START_COINS, roster: [], candidate: null, usedNames: [], stats: { matches: 0, wins: 0, losses: 0 }, record: {}, streak: {} };
+  return { coins: START_COINS, roster: [], candidate: null, usedNames: [], stats: { matches: 0, wins: 0, losses: 0 }, record: {}, streak: {}, tower: 0 };
 }
 
 function sanitizeMeta(d) {
@@ -95,6 +95,8 @@ function sanitizeMeta(d) {
     const r = d.streak && d.streak[level];
     if (r) m.streak[level] = [0, 1].map(i => Math.max(0, Math.floor(Number(r[i]) || 0)));
   }
+  const floors = Number(d.tower);                     // highest tower floor ever won
+  if (Number.isFinite(floors) && floors > 0) m.tower = Math.min(10, Math.floor(floors));
   // wins and losses of each soldier still in the team
   for (const h of m.roster) {
     const r = d.record && Object.prototype.hasOwnProperty.call(d.record, h.name) && d.record[h.name];
@@ -301,6 +303,7 @@ function renderFixed() {
 }
 
 function renderSetup() {
+  $('tower-best').textContent = G.meta.tower ? `· melhor: andar ${G.meta.tower}` : '';
   const fixed = G.setupMode === 'fixed';
   $('setup-title').textContent = fixed ? 'Modo Fixo — escolha seu soldado' : 'Modo Sorte — heróis sorteados a cada rodada';
   $('setup-roster').classList.toggle('hidden', !fixed);
@@ -346,12 +349,18 @@ function deleteSoldier(i) {
 
 /* ---------------- match setup ---------------- */
 
+/* The tower: ten robots in a row, each sharper than the last. A floor pays like
+   the difficulty it matches; losing ends the climb. */
+const TOWER_FLOORS = 10;
+const towerTier = floor => (floor <= 3 ? 'facil' : floor <= 7 ? 'normal' : 'dificil');
+const towerSkill = floor => LEVELS.facil + (LEVELS.dificil - LEVELS.facil) * (floor - 1) / (TOWER_FLOORS - 1);
+
 function startLocal(mode, seed, heroes) {
   G.netMode = false;
   G.localIdx = 0;
   G.net = null;
-  G.level = document.querySelector('input[name=level]:checked').value;
-  G.bot = new Bot(seed ^ 0x51ed, LEVELS[G.level]);
+  G.level = G.tower ? towerTier(G.tower) : document.querySelector('input[name=level]:checked').value;
+  G.bot = new Bot(seed ^ 0x51ed, G.tower ? towerSkill(G.tower) : LEVELS[G.level]);
   const same = heroes && heroes.map(sanitizeHero);      // untouched copies for a rematch
   G.rematch = () => startLocal(mode, (Math.random() * 4294967296) >>> 0, same);
   G.match = createMatch({ mode, seed, heroes });
@@ -371,6 +380,7 @@ function startRobotMatch() {
     heroes = [me, enemy];
   }
   startLocal(G.setupMode, seed, heroes);
+  if (G.tower) G.rematch = startRobotMatch;           // the next floor brings a new opponent
 }
 
 function beginFight() {
@@ -402,6 +412,7 @@ function onStartSetup() {
   }
   G.versus = opp === 'local';
   G.training = opp === 'train';
+  G.tower = opp === 'tower' ? 1 : 0;
   $('btn-quit').textContent = G.training ? 'Sair do treino' : 'Desistir';
   if (opp !== 'code') startRobotMatch();
   else openLobby();
@@ -437,6 +448,7 @@ function openInvite() {
   G.setupMode = 'random';                                 // the room's owner decides the mode
   G.versus = false;
   G.training = false;
+  G.tower = 0;
   openLobby();
   $('v-lobby').classList.add('invited');                // "join" comes first
   $('room-input').value = code;
@@ -858,6 +870,7 @@ function finishMatch() {
     closeNet();
     return;
   }
+  $('btn-rematch').textContent = 'REVANCHE';
   if (G.versus) {                              // a friendly: no coins, no record
     showResult(winner < 0 ? 'EMPATE' : `JOGADOR ${winner + 1} VENCEU`, `Rounds: ${scores[0]} × ${scores[1]}`, 0, 'Partida entre amigos não gera moedas.');
     return;
@@ -869,7 +882,19 @@ function finishMatch() {
   if (m && m.mode === 'fixed') reward = winner === G.localIdx ? Math.round(WIN_REWARD * (G.netMode ? 1 : LEVEL_REWARD[G.level])) : LOSS_REWARD;
   G.meta.coins += reward;
   if (winner >= 0) countRecord(m, winner === G.localIdx);
-  const streak = G.netMode ? null : countStreak(winner === G.localIdx, winner >= 0 && winner !== G.localIdx);
+  const floor = G.netMode ? 0 : G.tower;
+  const streak = G.netMode || floor ? null : countStreak(winner === G.localIdx, winner >= 0 && winner !== G.localIdx);
+  let climb = '', again = 'REVANCHE';
+  if (floor) {                                   // a draw repeats the floor
+    if (winner === G.localIdx) {
+      G.meta.tower = Math.max(G.meta.tower, floor);
+      if (floor === TOWER_FLOORS) { title = 'TORRE CONQUISTADA'; G.tower = 1; again = 'SUBIR DE NOVO'; }
+      else { title = `ANDAR ${floor} VENCIDO`; G.tower = floor + 1; again = `ANDAR ${floor + 1}`; }
+    } else if (winner < 0) again = `REPETIR ANDAR ${floor}`;
+    else { G.tower = 1; again = 'RECOMEÇAR A TORRE'; }
+    climb = ` · Torre: andar ${floor}/${TOWER_FLOORS} (melhor ${G.meta.tower})`;
+  }
+  $('btn-rematch').textContent = again;
   saveMeta();
   const mine = scores[G.localIdx], theirs = scores[1 - G.localIdx];
   const rewardText = m && m.mode === 'fixed'
@@ -877,7 +902,7 @@ function finishMatch() {
     : 'Modo Sorte não gera moedas.';
   if (G.netMode && ROOM) { backToRoom(winner, scores); if (m.mode === 'fixed') $('room-last').textContent = ROOM.last += ` · +${reward} moedas`; return; }
   const streakText = streak ? ` · Vitórias seguidas no ${{ facil: 'fácil', normal: 'normal', dificil: 'difícil' }[G.level]}: ${streak[0]} (recorde ${streak[1]})` : '';
-  showResult(title, `Rounds: ${mine} × ${theirs}`, reward, rewardText + streakText);
+  showResult(title, `Rounds: ${mine} × ${theirs}`, reward, rewardText + streakText + climb);
   closeNet();
 }
 
@@ -1090,7 +1115,8 @@ function showHeroIntro(round) {
   const [me, foe] = [G.match.fighters[G.localIdx].hero, G.match.fighters[1 - G.localIdx].hero];
   const sc = G.match.scores;                               // one win away for both
   $('intro-round').textContent = sc[0] === ROUNDS_TO_WIN - 1 && sc[1] === ROUNDS_TO_WIN - 1 ? 'ROUND FINAL' : `ROUND ${round}`;
-  narrate($('intro-round').textContent === 'ROUND FINAL' ? 'Round final' : `Round ${round}`);
+  if (G.tower && !G.netMode) $('intro-round').textContent += ` · ANDAR ${G.tower}`;
+  narrate($('intro-round').textContent.startsWith('ROUND FINAL') ? 'Round final' : `Round ${round}`);
   $('intro').classList.toggle('duo', !!G.versus);           // two players: show both
   $('intro-hero').innerHTML = G.versus ? heroSheet(me, 'Jogador 1') + heroSheet(foe, 'Jogador 2') : heroSheet(me, 'Você');
   $('intro-foe').textContent = G.versus ? 'J1: WASD e J K L U I · J2: setas e teclado numérico (ou , . ;)'
