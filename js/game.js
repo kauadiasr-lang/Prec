@@ -1129,16 +1129,18 @@ function moveList() {
 function heroSheet(h, who) {
   const sp = SPECIALS.find(s => s.key === h.special), pa = PASSIVES.find(p => p.key === h.passive);
   const art = artOf(h), w = weaponOf(h), syn = synergyOf(h);
-  const power = art.type === 'especial' ? art.desc : `${art.desc} Tecla U: ${powerName(h)}.`;
+  const two = who === 'Jogador 2';                  // the second player has other keys
+  const [kSp, kWp, kHit] = two ? ['3', '5', '1 / 2'] : ['L', 'U', onTouch() ? 'Soco / Forte' : 'J / K'];
+  const power = art.type === 'especial' ? art.desc : `${art.desc} Tecla ${kWp}: ${powerName(h)}.`;
   return `<div style="--hue:${h.syn.hue}">
     <b>${who ? who + ' · ' : ''}${esc(h.name)}</b>
-    <p><i>L · ${esc(sp.name)}</i> ${esc(sp.desc)}</p>
-    <p><i>U · ${esc(art.cls)}</i> ${esc(power)}</p>
+    <p><i>${kSp} · ${esc(sp.name)}</i> ${esc(sp.desc)}</p>
+    <p><i>${kWp} · ${esc(art.cls)}</i> ${esc(power)}</p>
     <p><i>${raceOf(h).icon} ${esc(raceOf(h).name)} · ${esc(syn.name)}</i> ${esc(syn.desc)}</p>
     <p><i>Passiva · ${esc(pa.name)}</i> ${esc(pa.desc)}</p>
-    ${hasSuper(h) ? `<p><i>Fúria (${onTouch() ? 'botão FÚRIA' : 'L + U'}) · ${esc(superName(h))}</i> ${esc(techOf(h).does)}: ${esc(SHADOW_ARMS[w.key].text)}; ${esc(SHADOW_RACE[raceOf(h).key])}.</p>` : ''}
+    ${hasSuper(h) ? `<p><i>Fúria (${onTouch() && !two ? 'botão FÚRIA' : `${kSp} + ${kWp}`}) · ${esc(superName(h))}</i> ${esc(techOf(h).does)}: ${esc(SHADOW_ARMS[w.key].text)}; ${esc(SHADOW_RACE[raceOf(h).key])}.</p>` : ''}
     <p><i>Arma · ${esc(w.name)}</i> ${esc(w.bonus)}</p>
-    <p><i>${onTouch() ? 'Soco / Forte' : 'J / K'}</i> ${esc(armText(h))}</p>
+    <p><i>${kHit}</i> ${esc(armText(h))}</p>
   </div>`;
 }
 
