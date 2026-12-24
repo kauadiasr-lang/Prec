@@ -23,7 +23,10 @@ const PARAMS = {
 const [rounds = 14, matches = 12000] = process.argv.slice(2).map(Number);
 
 (async () => {
-  const strength = Object.fromEntries(Object.keys(PARAMS).map(k => [k, 1]));
+  // start from the numbers the game uses now, not from scratch
+  const now = vm.runInContext('PERK', ctx);
+  const strength = { regen: now.regen / 0.00016, thorns: now.thorns / 0.2, berserk: now.rage / 0.35, swift: (now.speed - 1) / 0.16,
+    orb: now.orb / 11, quake: now.quake / 12, blink: now.blink / 11, dash: now.dash / 10, drain: now.drain / 12, shield: now.shieldCut / 0.6 };
   for (let n = 0; n <= rounds; n++) {
     const perk = Object.assign({}, ...Object.entries(PARAMS).map(([k, f]) => f(strength[k])));
     const tally = await run(matches, 500 + n * 7919, Object.assign({ perk }, factors));

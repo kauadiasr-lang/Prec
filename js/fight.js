@@ -49,7 +49,7 @@ for (const [key, set] of Object.entries(ARMS)) {
 
 const SPECIAL_MOVES = {
   dash:  { name: 'Investida',     startup: 4, active: 14, rec: 10, dmg: 10, reach: 70, zone: 'high', kb: 9, hstun: 20, bstun: 12, lunge: 11 },
-  drain: { name: 'Dreno',         startup: 8, active: 4,  rec: 18, dmg: 10, reach: 62, zone: 'high', kb: 4, hstun: 16, bstun: 10, drain: true },
+  drain: { name: 'Dreno',         startup: 8, active: 4,  rec: 18, dmg: 10, reach: 70, zone: 'high', kb: 4, hstun: 16, bstun: 10, drain: true, unblockable: true },
   blink: { name: 'Salto Sombrio', startup: 3, active: 4,  rec: 14, dmg: 12, reach: 60, zone: 'high', kb: 7, hstun: 18, bstun: 10 },
 };
 const PROJ_MOVES = {
@@ -398,6 +398,7 @@ function updateFighter(m, i, bits) {
     let late = 0;                               // swinging wildly leaves you open
     if (mv.normal && !mv.arrow && !f.atkHit) late = SKILL.whiff;
     else if (mv.blocked) late = SKILL.punished;
+    if (f.hero.passive === 'swift') late = Math.round(late / 2);   // light on their feet: recover sooner
     if (f.st >= mv.startup + mv.active + mv.rec + late) { f.state = 'idle'; f.atk = null; }
     physics(f);
     return;

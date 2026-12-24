@@ -22,12 +22,12 @@ class Rng {
 
 /* Numbers of the specials and passives (balanced with tools/tune-perks.js). */
 const PERK = {
-  regen: 0.00008,         // share of max life recovered per frame
+  regen: 0.00004,         // share of max life recovered per frame
   thorns: 0.16,           // share of damage sent back
-  rage: 0.35, rageAt: 0.5,
-  speed: 1.3, haste: 1.2, // Pés leves: walking and attacking
-  orb: 7.5, quake: 6, blink: 7, dash: 7.5, drain: 22, drainHeal: 1,
-  shieldCut: 0.8, shieldTime: 170,
+  rage: 0.39, rageAt: 0.5,
+  speed: 1.4, haste: 1.22, // Pés leves: walking and attacking
+  orb: 5.3, quake: 3.8, blink: 8.8, dash: 7.7, drain: 15, drainHeal: 0.85,
+  shieldCut: 0.75, shieldTime: 165,
 };
 /* life: everyone's life bar is this many times their Vida, so fights last. */
 /* skill: the rules that reward timing over button mashing (1 on, 0 off). */
@@ -50,7 +50,7 @@ const SPECIALS = [
   { key: 'orb',    name: 'Orbe',          desc: 'Dispara um projétil à frente', cd: 150 },
   { key: 'dash',   name: 'Investida',     desc: 'Avança e golpeia', cd: 120 },
   { key: 'shield', name: 'Escudo',        desc: `Corta ${pct(PERK.shieldCut)} do dano recebido por ${(PERK.shieldTime / 60).toFixed(1).replace('.', ',')} s`, cd: 240 },
-  { key: 'drain',  name: 'Dreno',         desc: 'Um golpe que devolve em vida todo o dano que causar', cd: 170 },
+  { key: 'drain',  name: 'Dreno',         desc: 'Atravessa a defesa e devolve em vida quase todo o dano causado', cd: 170 },
   { key: 'quake',  name: 'Abalo',         desc: 'Onda no chão; pular evita', cd: 200 },
   { key: 'blink',  name: 'Salto Sombrio', desc: 'Teletransporta atrás do rival e golpeia', cd: 180 },
 ];
@@ -59,7 +59,7 @@ const PASSIVES = [
   { key: 'regen',  name: 'Regeneração', desc: `Recupera ${(PERK.regen * 6000).toFixed(1).replace('.', ',')}% da vida por segundo` },
   { key: 'thorns', name: 'Espinhos',    desc: `Devolve ${pct(PERK.thorns)} do dano recebido` },
   { key: 'berserk',name: 'Fúria',       desc: `+${pct(PERK.rage)} de dano abaixo de ${pct(PERK.rageAt)} de vida` },
-  { key: 'swift',  name: 'Pés leves',   desc: `Anda ${pct(PERK.speed - 1)} e ataca ${pct(PERK.haste - 1)} mais rápido` },
+  { key: 'swift',  name: 'Pés leves',   desc: `Anda ${pct(PERK.speed - 1)} e ataca ${pct(PERK.haste - 1)} mais rápido; errar custa menos` },
 ];
 
 const SCALES = {

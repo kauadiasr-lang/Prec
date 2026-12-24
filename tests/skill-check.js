@@ -28,8 +28,9 @@ const results = vm.runInContext(`(() => {
   s = setup(); run(s, 40, 0, BTN.BL); run(s, 1, BTN.LP, BTN.BL); run(s, 8, 0, BTN.BL);
   check('a held guard only blocks', s.a.state !== 'stun' && s.d.hp < s.d.maxHp);
 
-  s = setup(); s.d.x = 800; run(s, 1, BTN.LP); let free = 0; while (s.a.state === 'attack' && free < 60) { run(s, 1); free++; }
-  check('hitting nothing takes longer to recover (' + free + ' frames)', free >= 20);
+  const whiff = passive => { const w = setup(); w.a.hero.passive = passive; w.d.x = 800; run(w, 1, BTN.LP); let n = 0; while (w.a.state === 'attack' && n < 60) { run(w, 1); n++; } return n; };
+  check('hitting nothing takes longer to recover (' + whiff('thorns') + ' frames)', whiff('thorns') >= 20);
+  check('light feet recover sooner (' + whiff('swift') + ' frames)', whiff('swift') < whiff('thorns'));
 
   s = setup(); const plain = jab(s);
   s = setup(); run(s, 1, 0, BTN.HP); const countered = jab(s);
