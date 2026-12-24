@@ -553,6 +553,11 @@ function explode(m, p) {
 }
 
 function endRound(m, winner, reason) {
+  if (m.training && reason === 'ko') {            // in training nobody falls, however big the blow
+    const f = m.fighters[1 - winner];
+    f.hp = f.maxHp * 0.15;
+    return;
+  }
   if (m.phase !== 'fight') return;
   m.phase = 'end';
   m.t = 0;

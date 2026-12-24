@@ -307,6 +307,7 @@ function startRobotMatch() {
 }
 
 function beginFight() {
+  G.match.training = !!G.training;                  // nobody is knocked out in training
   G.paused = false;
   G.acc = 0;
   G.press = 0;
