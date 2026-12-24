@@ -398,6 +398,7 @@ function openLobby() {
   $('lobby-status').textContent = 'Crie uma sala ou digite as 5 letras do seu amigo.';
   $('room-code').textContent = '· · · · ·';
   $('btn-invite').classList.add('hidden');
+  $('btn-update').classList.add('hidden');
   $('room-input').value = '';
   $('host-code').value = '';
   $('host-answer').value = '';
@@ -592,11 +593,10 @@ function onNetMessage(msg) {
   }
   if (msg.t === 'hello' && !ROOM) {
     if (msg.v !== GAME_VERSION) {
-      const reason = 'Os dois estão com versões diferentes do jogo. Atualizem a página (Ctrl + F5) e criem uma sala nova.';
-      G.net.send({ t: 'abort', reason });
-      setLobbyStatus(reason);
+      G.net.send({ t: 'abort', reason: 'version', v: GAME_VERSION });
       G.net.onClose = null;                      // keep this message on screen
       setTimeout(closeNet, 500);                 // let the message leave first
+      versionClash(msg.v);
       return;
     }
     openRoom(msg);
@@ -612,11 +612,29 @@ function onNetMessage(msg) {
     }
   } else if (msg.t === 'quit' && G.netMode && ROOM && msg.n === ROOM.games) {
     forfeit(1 - G.localIdx);
+  } else if (msg.t === 'abort' && msg.reason === 'version') {
+    closeNet();
+    versionClash(msg.v);
   } else if (msg.t === 'abort') {
     setLobbyStatus(String(msg.reason || 'Partida cancelada.'));
     closeNet();
     if (G.view === 'fight') showResult('Partida cancelada', msg.reason, 0);
   }
+}
+
+/* Different versions cannot play together. Say which side is behind and give it
+   a button: a phone has no Ctrl + F5, and the old page may sit in the cache. */
+function versionClash(theirs) {
+  const behind = Number(GAME_VERSION) < Number(theirs);
+  setLobbyStatus(behind
+    ? 'O seu jogo está desatualizado. Toque em "Atualizar agora" e entrem de novo numa sala nova.'
+    : 'O jogo do seu amigo está desatualizado. Peça para ele atualizar a página e criem uma sala nova.');
+  $('btn-update').classList.toggle('hidden', !behind);
+}
+
+/* A new address skips the cached page, and with it the old scripts. */
+function updateGame() {
+  location.replace(`${location.pathname}?u=${Date.now()}`);
 }
 
 function onNetClosed() {
@@ -1152,6 +1170,7 @@ function bindUI() {
   on('btn-room-create', onRoomCreate);
   on('btn-room-join', onRoomJoin);
   on('btn-invite', onInvite);
+  on('btn-update', updateGame);
   $('room-input').addEventListener('input', e => { e.target.value = cleanRoom(e.target.value); });
   $('room-input').addEventListener('keydown', e => { if (e.key === 'Enter') onRoomJoin(); });
   bindRoom();
