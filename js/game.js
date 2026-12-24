@@ -727,12 +727,14 @@ function keepTraining(m) {
   m.timer = ROUND_FRAMES;
   // only damage counts: regeneration moves the bar every frame and would never let it rest
   if (m.fighters.some((f, i) => f.hp < G.trainHp?.[i])) G.trainQuiet = 0;
-  const rest = ++G.trainQuiet > 120;
+  const rest = (G.trainQuiet = (G.trainQuiet || 0) + 1) > 120;
   for (const f of m.fighters) {
     if (rest) f.hp = f.maxHp;
     else if (f.hp < f.maxHp * 0.15) f.hp = f.maxHp * 0.15;
   }
   G.trainHp = m.fighters.map(f => f.hp);
+  const me = m.fighters[G.localIdx];             // the fury refills, to practise the technique
+  if (rest && hasSuper(me.hero)) me.fury = FURY_MAX;
 }
 
 /* ---------------- effects ---------------- */
