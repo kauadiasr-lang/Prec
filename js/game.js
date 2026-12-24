@@ -1115,6 +1115,12 @@ function forfeit(loser) {
   const scores = [0, 0];
   scores[1 - loser] = ROUNDS_TO_WIN;
   $('pause').classList.add('hidden');
+  // it counts in the record, but pays no coins: quitting in a row must not print money
+  const won = loser !== G.localIdx;
+  G.meta.stats.matches++;
+  G.meta.stats[won ? 'wins' : 'losses']++;
+  countRecord(G.match, won);
+  saveMeta();
   backToRoom(1 - loser, scores);
   $('room-last').textContent = ROOM.last += loser === G.localIdx ? ' · você desistiu' : ' · seu amigo desistiu';
 }
