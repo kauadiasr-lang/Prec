@@ -996,6 +996,16 @@ function bindUI() {
   window.addEventListener('beforeunload', saveMeta);
 }
 
+/* No fight starts before the fighters' art has arrived: they would be invisible. */
+function waitForArt() {
+  const button = $('btn-start'), label = button.textContent;
+  const show = () => { button.textContent = `CARREGANDO ${Math.round(ART.done / ART.total * 100)}%`; };
+  button.disabled = true;
+  show();
+  ART.onProgress = show;
+  SPRITES_READY.then(() => { ART.onProgress = null; button.disabled = false; button.textContent = label; });
+}
+
 function init() {
   G.canvas = $('stage');
   G.ctx = G.canvas.getContext('2d');
@@ -1005,6 +1015,7 @@ function init() {
   bindTouch();
   bindUI();
   rememberChoices();
+  waitForArt();
   renderFixed();
   show('menu');
   requestAnimationFrame(frame);

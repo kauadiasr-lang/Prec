@@ -10,11 +10,14 @@
 const SPRITE_H = 168;       // standing height on the stage, in world pixels
 
 const SHEETS = {};
+const ART = { done: 0, total: 0, onProgress: null };   // so the menu can say how far the loading is
 const SPRITES_READY = Promise.all(STYLES.flatMap(style => ['base', 'accent', 'cloth', 'skin'].map(layer => new Promise(done => {
   const img = new Image();
   (SHEETS[style] = SHEETS[style] || {})[layer] = img;
-  img.onload = done;
-  img.onerror = () => { console.warn('missing art: ' + img.src); done(); };
+  ART.total++;
+  const settled = () => { ART.done++; if (ART.onProgress) ART.onProgress(); done(); };
+  img.onload = settled;
+  img.onerror = () => { console.warn('missing art: ' + img.src); settled(); };
   img.src = `assets/fighters/${style}${layer === 'base' ? '' : '_' + layer}.webp`;
 }))));
 
