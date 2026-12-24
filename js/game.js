@@ -737,6 +737,20 @@ function keepTraining(m) {
   if (rest && hasSuper(me.hero) && !m.projs.some(p => p.sup)) me.fury = FURY_MAX;
 }
 
+/* A rising sound the moment a fury bar fills: brighter for you, deeper for the rival. */
+function cueFury(m) {
+  G.ready = G.ready || [false, false];
+  m.fighters.forEach((f, i) => {
+    const ready = m.phase === 'fight' && superReady(f);
+    if (ready && !G.ready[i]) {
+      const base = i === G.localIdx ? 440 : 220;
+      AudioSys.tone(base, 0.18, { type: 'sawtooth', vol: 0.1, slide: base });
+      AudioSys.tone(base * 2, 0.3, { type: 'triangle', vol: 0.16, slide: base, delay: 0.12 });
+    }
+    G.ready[i] = ready;
+  });
+}
+
 /* Training only: the next of the six characters, to try each technique. */
 function swapFighter() {
   const m = G.match;
@@ -1068,6 +1082,7 @@ function drawFrame(now) {
   ctx.setTransform(1, 0, 0, 1, 0, 0);
   if (calm.matches) G.shake = 0;
   document.body.classList.toggle('training', !!G.training && G.match.phase === 'fight');
+  cueFury(G.match);
   document.body.classList.toggle('fury', superReady(G.match.fighters[G.localIdx]));
   drawFight(ctx, G, now / 1000);
   if (G.shake > 0.3) G.shake *= 0.85; else G.shake = 0;

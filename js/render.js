@@ -210,6 +210,23 @@ function drawFighter(ctx, f, t, victory) {
   ctx.ellipse(f.x, GROUND + 3, 52 * (1 - lift * 0.4), 9, 0, 0, TAU);
   ctx.fill();
 
+  if (superReady(f) && !ko) {             // fury full: both players can see it coming
+    const beat = (t * 1.6) % 1;
+    ctx.save();
+    ctx.globalCompositeOperation = 'lighter';
+    ctx.lineWidth = 3;
+    for (const [grow, alpha] of [[1, 0.9], [1 + beat * 0.7, 0.8 * (1 - beat)]]) {
+      ctx.strokeStyle = `rgba(255,90,40,${alpha})`;
+      ctx.beginPath(); ctx.ellipse(f.x, GROUND + 3, 58 * grow, 12 * grow, 0, 0, TAU); ctx.stroke();
+    }
+    for (let k = 0; k < 6; k++) {          // sparks rising around the body
+      const up = (t * 0.9 + k / 6) % 1;
+      ctx.fillStyle = `rgba(255,${120 + k * 20},50,${1 - up})`;
+      ctx.fillRect(f.x + Math.sin(k * 2.4) * 46, f.y - up * 150, 3, 9);
+    }
+    ctx.restore();
+  }
+
   ctx.save();
   ctx.translate(f.x, f.y);
   ctx.scale(f.facing, 1);
