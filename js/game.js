@@ -337,18 +337,54 @@ function onStartSetup() {
   G.training = opp === 'train';
   $('btn-quit').textContent = G.training ? 'Sair do treino' : 'Desistir';
   if (opp !== 'code') startRobotMatch();
-  else {
-    closeNet();
-    $('lobby-status').textContent = 'Crie uma sala ou digite as 5 letras do seu amigo.';
-    $('room-code').textContent = '· · · · ·';
-    $('room-input').value = '';
-    $('host-code').value = '';
-    $('host-answer').value = '';
-    $('guest-offer').value = '';
-    $('guest-answer').value = '';
-    $('lobby-roster-box').classList.toggle('hidden', G.setupMode !== 'fixed');
-    if (G.setupMode === 'fixed') renderPicker('lobby-roster');
-    show('lobby');
+  else openLobby();
+}
+
+function openLobby() {
+  closeNet();
+  $('lobby-status').textContent = 'Crie uma sala ou digite as 5 letras do seu amigo.';
+  $('room-code').textContent = '· · · · ·';
+  $('btn-invite').classList.add('hidden');
+  $('room-input').value = '';
+  $('host-code').value = '';
+  $('host-answer').value = '';
+  $('guest-offer').value = '';
+  $('guest-answer').value = '';
+  $('lobby-roster-box').classList.toggle('hidden', G.setupMode !== 'fixed');
+  if (G.setupMode === 'fixed') renderPicker('lobby-roster');
+  show('lobby');
+}
+
+/* An invite link (…?sala=ABCDE) opens straight on "join", with the letters filled in.
+   Joining still takes a click: it shows your network address to the other side. */
+function inviteLink(code) {
+  return `${location.origin}${location.pathname}?sala=${code}`;
+}
+
+function openInvite() {
+  const code = cleanRoom(new URLSearchParams(location.search).get('sala') || '');
+  if (code.length !== 5) return;
+  history.replaceState(null, '', location.pathname);     // a reload starts normally
+  G.setupMode = 'random';                                 // the room's owner decides the mode
+  G.versus = false;
+  G.training = false;
+  openLobby();
+  $('room-input').value = code;
+  $('btn-room-join').disabled = true;
+  setLobbyStatus('Carregando o jogo…');
+  SPRITES_READY.then(() => {
+    $('btn-room-join').disabled = false;
+    setLobbyStatus(`Convite para a sala ${code}: toque em ENTRAR.`);
+  });
+}
+
+async function onInvite() {
+  const link = inviteLink($('room-code').textContent);
+  try {
+    if (onTouch() && navigator.share) await navigator.share({ title: 'PREC // Duelo Procedural', url: link });
+    else { await navigator.clipboard.writeText(link); setLobbyStatus('Convite copiado. Cole na conversa com seu amigo e espere ele entrar.'); }
+  } catch (e) {
+    setLobbyStatus(`Envie este endereço ao seu amigo: ${link}`);
   }
 }
 
@@ -388,6 +424,7 @@ async function onRoomCreate() {
   closeNet();
   const peer = G.net = new RoomPeer();
   G.role = 'host';
+  $('btn-invite').classList.add('hidden');
   wireNet(peer);
   setLobbyStatus('Criando sala…');
   peer.onKnock = () => setLobbyStatus('Seu amigo entrou. Ligando os dois aparelhos…');
@@ -397,6 +434,7 @@ async function onRoomCreate() {
     const code = await peer.create();
     if (G.net !== peer) { peer.close(); return; }          // left the lobby meanwhile
     $('room-code').textContent = code;
+    $('btn-invite').classList.toggle('hidden', !/^https?:$/.test(location.protocol));
     setLobbyStatus('Sala criada. Fale o código e espere o seu amigo…');
   } catch (e) {
     if (G.net === peer) setLobbyStatus('Não consegui falar com o servidor de salas. Tente de novo ou use o código longo abaixo.');
@@ -1033,6 +1071,7 @@ function bindUI() {
   on('btn-lobby-back', () => { closeNet(); renderSetup(); show('setup'); });
   on('btn-room-create', onRoomCreate);
   on('btn-room-join', onRoomJoin);
+  on('btn-invite', onInvite);
   $('room-input').addEventListener('input', e => { e.target.value = cleanRoom(e.target.value); });
   $('room-input').addEventListener('keydown', e => { if (e.key === 'Enter') onRoomJoin(); });
   bindRoom();
@@ -1108,6 +1147,7 @@ function init() {
   waitForArt();
   renderFixed();
   show('menu');
+  openInvite();
   requestAnimationFrame(frame);
   keepAliveWhenHidden();
 }

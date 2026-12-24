@@ -28,7 +28,7 @@ As lutas acontecem em seis cenários (cidade, templo, caverna, geleira, floresta
 - **Amigo no mesmo computador:** Jogador 1 usa WASD e J K L U I; Jogador 2 usa as setas e o teclado numérico (1 soco, 2 forte, 3 especial, 5 arma, 0 bloqueio), ou dois controles. Funciona sem internet e não gera moedas.
 - **Código:** jogo entre dois aparelhos.
   1. Um jogador clica em *Criar sala* e fala as **5 letras** para o amigo.
-  2. O amigo digita as letras e clica em *Entrar*.
+  2. O amigo digita as letras e clica em *Entrar*. Quem abre o link de *Copiar convite* já cai nessa tela com as letras preenchidas.
   3. Os dois vão para a **sala**: veem o soldado um do outro e tocam em *Pronto*. Depois da luta voltam para ela, com o placar e o botão *Revanche*. Durante a luta, Esc (ou o botão de pausa) abre o menu para desistir e voltar à sala.
   - A sala usa o servidor público do [PeerJS](https://peerjs.com) para os dois se encontrarem. Os endereços de rede dos dois passam por ele. Jogue só com quem você conhece.
 - **Código longo (sem servidor de salas):** se as 5 letras não funcionarem, abra *Sem servidor* na mesma tela.
