@@ -172,9 +172,23 @@ function goBack() {
 function toggleSound(muted = !G.muted) {
   G.muted = muted;
   AudioSys.setMaster(muted ? 0 : 0.6);
+  if (muted && window.speechSynthesis) speechSynthesis.cancel();
   $('btn-sound').textContent = muted ? '🔇' : '🔊';
   $('btn-sound').setAttribute('aria-pressed', String(muted));
   try { localStorage.setItem('prec-muted', muted ? '1' : ''); } catch (e) { /* private window: not remembered */ }
+}
+
+/* The announcer: the device's own Portuguese voice, silent with the sound off. */
+const SPOKEN = { 'LUTA!': 'Lutem!', 'K.O.!': 'Nocaute!', 'PERFEITO!': 'Perfeito!', 'TEMPO!': 'Tempo!', 'EMPATE': 'Empate!' };
+function narrate(text) {
+  const voice = window.speechSynthesis;
+  if (!voice || G.muted || !window.SpeechSynthesisUtterance) return;
+  const line = new SpeechSynthesisUtterance(SPOKEN[text] || text);
+  line.lang = 'pt-BR'; line.pitch = 0.6; line.rate = 1.05;
+  const pt = voice.getVoices().find(v => /^pt[-_]BR/i.test(v.lang));
+  if (pt) line.voice = pt;
+  voice.cancel();
+  voice.speak(line);
 }
 
 function ensureAudio() {
@@ -712,6 +726,7 @@ function keepTraining(m) {
 /* ---------------- effects ---------------- */
 
 function announce(text, dur) {
+  narrate(text);
   const el = $('announce');
   el.textContent = text;
   el.classList.remove('show');
@@ -1075,6 +1090,7 @@ function showHeroIntro(round) {
   const [me, foe] = [G.match.fighters[G.localIdx].hero, G.match.fighters[1 - G.localIdx].hero];
   const sc = G.match.scores;                               // one win away for both
   $('intro-round').textContent = sc[0] === ROUNDS_TO_WIN - 1 && sc[1] === ROUNDS_TO_WIN - 1 ? 'ROUND FINAL' : `ROUND ${round}`;
+  narrate($('intro-round').textContent === 'ROUND FINAL' ? 'Round final' : `Round ${round}`);
   $('intro').classList.toggle('duo', !!G.versus);           // two players: show both
   $('intro-hero').innerHTML = G.versus ? heroSheet(me, 'Jogador 1') + heroSheet(foe, 'Jogador 2') : heroSheet(me, 'Você');
   $('intro-foe').textContent = G.versus ? 'J1: WASD e J K L U I · J2: setas e teclado numérico (ou , . ;)'
@@ -1149,7 +1165,7 @@ function bindUI() {
   window.addEventListener('popstate', goBack);
   document.addEventListener('visibilitychange', keepScreenOn);
   // no music from a game that is not on screen
-  document.addEventListener('visibilitychange', () => { if (document.hidden) AudioSys.suspend(); else AudioSys.resume(); });
+  document.addEventListener('visibilitychange', () => { if (document.hidden) { AudioSys.suspend(); if (window.speechSynthesis) speechSynthesis.cancel(); } else AudioSys.resume(); });
   // leaving the tab mid-fight pauses it; online the friend is still playing, so it goes on
   document.addEventListener('visibilitychange', () => {
     if (document.hidden && G.view === 'fight' && G.match && !G.match.over && !G.netMode && !G.paused) toggleMenu();
