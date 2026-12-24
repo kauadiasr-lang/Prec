@@ -74,7 +74,7 @@ const KEYMAP_P2 = [
 /* ---------------- save ---------------- */
 
 function defaultMeta() {
-  return { coins: START_COINS, roster: [], candidate: null, usedNames: [], stats: { matches: 0, wins: 0, losses: 0 }, record: {} };
+  return { coins: START_COINS, roster: [], candidate: null, usedNames: [], stats: { matches: 0, wins: 0, losses: 0 }, record: {}, streak: {} };
 }
 
 function sanitizeMeta(d) {
@@ -90,6 +90,10 @@ function sanitizeMeta(d) {
       const v = Number(d.stats[k]);
       if (Number.isFinite(v) && v >= 0) m.stats[k] = Math.floor(v);
     }
+  }
+  for (const level of Object.keys(LEVELS)) {          // wins in a row against the robot: [now, best]
+    const r = d.streak && d.streak[level];
+    if (r) m.streak[level] = [0, 1].map(i => Math.max(0, Math.floor(Number(r[i]) || 0)));
   }
   // wins and losses of each soldier still in the team
   for (const h of m.roster) {
@@ -736,14 +740,24 @@ function finishMatch() {
     const rec = G.meta.record[fought] || (G.meta.record[fought] = [0, 0]);
     rec[winner === G.localIdx ? 0 : 1]++;
   }
+  const streak = G.netMode ? null : countStreak(winner === G.localIdx, winner >= 0 && winner !== G.localIdx);
   saveMeta();
   const mine = scores[G.localIdx], theirs = scores[1 - G.localIdx];
   const rewardText = m && m.mode === 'fixed'
     ? `+${reward} moedas`
     : 'Modo Sorte não gera moedas.';
   if (G.netMode && ROOM) { backToRoom(winner, scores); if (m.mode === 'fixed') $('room-last').textContent = ROOM.last += ` · +${reward} moedas`; return; }
-  showResult(title, `Rounds: ${mine} × ${theirs}`, reward, rewardText);
+  const streakText = streak ? ` · Vitórias seguidas no ${{ facil: 'fácil', normal: 'normal', dificil: 'difícil' }[G.level]}: ${streak[0]} (recorde ${streak[1]})` : '';
+  showResult(title, `Rounds: ${mine} × ${theirs}`, reward, rewardText + streakText);
   closeNet();
+}
+
+/* Winning streak against the robot, one per difficulty. A draw keeps it. */
+function countStreak(won, lost) {
+  const s = G.meta.streak[G.level] || (G.meta.streak[G.level] = [0, 0]);
+  if (won) s[1] = Math.max(s[1], ++s[0]);
+  else if (lost) s[0] = 0;
+  return s;
 }
 
 /* What happened in the fight, for the result screen. */
@@ -1014,6 +1028,7 @@ function bindUI() {
     G.paused = false;
     if (G.netMode && ROOM) { G.net.send({ t: 'quit', n: ROOM.games }); forfeit(G.localIdx); return; }
     if (G.netMode) closeNet();
+    else if (!G.training && !G.versus && G.match && !G.match.over) { countStreak(false, true); saveMeta(); }
     G.match = null;
     AudioSys.stopMusic();
     show('menu');
