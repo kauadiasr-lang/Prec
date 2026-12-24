@@ -609,6 +609,19 @@ function sound(syn, idx, dur, vol) {
   AudioSys.tone(noteFreq(syn, idx), dur, { type: syn.wave, vol, slide: -40 });
 }
 
+/* A ring of steel for a parry, a sharp rise for a counter, a heavy thud for a grab. */
+function callSound(text) {
+  if (text === 'APAROU!') {
+    AudioSys.tone(1568, 0.35, { type: 'triangle', vol: 0.22 });
+    AudioSys.tone(2349, 0.3, { type: 'sine', vol: 0.14, delay: 0.03 });
+  } else if (text === 'CONTRA!') {
+    AudioSys.tone(330, 0.14, { type: 'square', vol: 0.12, slide: 500 });
+  } else {
+    AudioSys.tone(130, 0.22, { type: 'sine', vol: 0.4, slide: -80 });
+    AudioSys.tone(90, 0.18, { type: 'sawtooth', vol: 0.12, slide: -40, delay: 0.06 });
+  }
+}
+
 /* A few small sparks in the hero's colour; the flash itself is in render.js. */
 function burst(x, y, syn, n) {
   G.fx.sparks(x, y, `hsl(${syn.hue},100%,70%)`, Math.ceil(n * 0.6), 300, { grav: 700 });
@@ -640,6 +653,7 @@ function onEvent(ev) {
       break;
     case 'call':
       G.freeze = Math.max(G.freeze, 110);
+      callSound(ev.text);
       if (ev.text === 'APAROU!') G.tally[ev.by].parries++;
       else if (ev.text === 'AGARRÃO!') G.tally[ev.by].grabs++;
       else G.tally[ev.by].counters++;
