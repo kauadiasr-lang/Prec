@@ -270,6 +270,8 @@ function startLocal(mode, seed, heroes) {
   G.net = null;
   G.level = document.querySelector('input[name=level]:checked').value;
   G.bot = new Bot(seed ^ 0x51ed, LEVELS[G.level]);
+  const same = heroes && heroes.map(sanitizeHero);      // untouched copies for a rematch
+  G.rematch = () => startLocal(mode, (Math.random() * 4294967296) >>> 0, same);
   G.match = createMatch({ mode, seed, heroes });
   beginFight();
 }
@@ -298,6 +300,8 @@ function beginFight() {
   G.overWinner = undefined;
   G.shake = 0;
   G.impacts = [];
+  G.calls = [];
+  G.tally = [0, 1].map(() => ({ hits: 0, combo: 0, parries: 0, counters: 0, grabs: 0 }));
   G.fx = new ParticleSystem(700);
   show('fight');
   $('pause').classList.add('hidden');
@@ -605,6 +609,8 @@ function onEvent(ev) {
       announce('LUTA!', 0.7);
       break;
     case 'hit':
+      G.tally[ev.by].hits++;
+      G.tally[ev.by].combo = Math.max(G.tally[ev.by].combo, ev.combo);
       if (ev.combo >= 2) G.calls.push({ text: `${ev.combo} GOLPES`, x: ev.x, y: ev.y - 90, at: performance.now() });
       G.impacts.push({ x: ev.x, y: ev.y, hue: ev.syn.hue, big: ev.big, t: 0 });
       burst(ev.x, ev.y, ev.syn, ev.big ? 22 : 10);
@@ -617,6 +623,9 @@ function onEvent(ev) {
       AudioSys.block();
       break;
     case 'call':
+      if (ev.text === 'APAROU!') G.tally[ev.by].parries++;
+      else if (ev.text === 'AGARRÃO!') G.tally[ev.by].grabs++;
+      else G.tally[ev.by].counters++;
       G.calls.push({ text: ev.text, x: ev.x, y: ev.y, at: performance.now() });
       break;
     case 'fx':
@@ -681,7 +690,17 @@ function finishMatch() {
   closeNet();
 }
 
+/* What happened in the fight, for the result screen. */
+function fightSummary() {
+  const line = t => `${t.hits} golpes · maior combo ${t.combo} · ${t.counters} contra-golpes · ${t.parries} aparos · ${t.grabs} agarrões`;
+  if (G.versus) return `Jogador 1: ${line(G.tally[0])}\nJogador 2: ${line(G.tally[1])}`;
+  return `Você: ${line(G.tally[G.localIdx])}`;
+}
+
 function showResult(title, text, reward, rewardText) {
+  const played = !G.disconnected && !!G.tally && !!G.match;
+  $('result-stats').textContent = played ? fightSummary() : '';
+  $('btn-rematch').classList.toggle('hidden', !played || G.netMode || !G.rematch);
   $('result-title').textContent = title;
   $('result-score').textContent = text;
   $('result-reward').textContent = rewardText || (reward ? `+${reward} moedas` : '');
@@ -893,6 +912,7 @@ function bindUI() {
     AudioSys.stopMusic();
     show('menu');
   });
+  on('btn-rematch', () => G.rematch());
   on('btn-again', () => {
     if (G.netMode) closeNet();
     renderSetup();

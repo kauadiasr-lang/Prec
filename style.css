@@ -218,3 +218,5 @@ body.touch #btn-sound { top: 6px; bottom: auto; }
 body.touch .screen .bar { padding-right: 44px; }
 body.touch:has(#v-fight.active) #btn-sound { display: none; }
 body.touch #intro { cursor: pointer; }
+#result-stats { text-align: center; white-space: pre-line; line-height: 1.7; }
+#result-score { text-align: center; }

@@ -155,17 +155,17 @@ function applyHit(m, ai, di, move, raw, src = 'proj') {
   if (blocked && RULES.skill && src === 'melee' && d.fresh && d.guardT <= SKILL.parry) {
     a.state = 'stun'; a.lock = SKILL.parryStun; a.atk = null; a.vx = -a.facing * 3;
     m.events.push({ type: 'block', x: d.x, y: d.y - FIGHTER_H * 0.6, syn: d.hero.syn });
-    m.events.push({ type: 'call', text: 'APAROU!', x: d.x, y: d.y - FIGHTER_H - 10 });
+    m.events.push({ type: 'call', by: di, text: 'APAROU!', x: d.x, y: d.y - FIGHTER_H - 10 });
     if (guard.onGuard) guard.onGuard(m, di, ai);
     if (theirs.onBlock) theirs.onBlock(m, di, ai, move, raw, src);
     return;
   }
   if (move.normal) raw *= move.stale;
-  if (move.grab) m.events.push({ type: 'call', text: 'AGARRÃO!', x: d.x, y: d.y - FIGHTER_H - 10 });
+  if (move.grab) m.events.push({ type: 'call', by: ai, text: 'AGARRÃO!', x: d.x, y: d.y - FIGHTER_H - 10 });
   const counter = RULES.skill && src === 'melee' && !move.grab && !blocked && (d.state === 'attack' || d.state === 'cast');
   if (counter) {
     raw *= SKILL.counter;
-    m.events.push({ type: 'call', text: 'CONTRA!', x: d.x, y: d.y - FIGHTER_H - 10 });
+    m.events.push({ type: 'call', by: ai, text: 'CONTRA!', x: d.x, y: d.y - FIGHTER_H - 10 });
   }
   if (blocked) {
     if (src === 'melee' && a.atk) a.atk.blocked = RULES.skill === 1;
@@ -204,7 +204,7 @@ function applyHit(m, ai, di, move, raw, src = 'proj') {
   else if (fx === 'agua') d.vx *= 2.4 * k;
   else if (fx === 'arcano') { d.cd += 90 * k; d.wcd += 90 * k; }
   if (move.drain) a.hp = Math.min(a.maxHp, a.hp + dmg * PERK.drainHeal);
-  m.events.push({ type: 'hit', x: d.x, y: d.y - FIGHTER_H * 0.6, dmg, big: move.dmg >= 10, syn: a.hero.syn, combo: a.combo });
+  m.events.push({ type: 'hit', by: ai, x: d.x, y: d.y - FIGHTER_H * 0.6, dmg, big: move.dmg >= 10, syn: a.hero.syn, combo: a.combo });
   if (art.onHit && d.hp > 0) art.onHit(m, ai, di, move, dmg);
   if (m.phase !== 'fight') return;
   a.landed++;                                // counts this one
