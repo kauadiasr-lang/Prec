@@ -1208,7 +1208,15 @@ function bindUI() {
   // on a phone the presentation covers the buttons: tapping it says "ready"
   $('intro').addEventListener('click', () => { if (onTouch()) G.press = (G.press || 0) | BTN.LP; });
   $('touch-pause').addEventListener('click', () => window.dispatchEvent(new KeyboardEvent('keydown', { code: 'Escape' })));
-  window.addEventListener('beforeunload', saveMeta);
+  // Every change is saved as it happens. Saving again on close would let an old
+  // tab write its stale copy over a newer one; instead, tabs follow each other.
+  window.addEventListener('storage', e => {
+    if (e.key !== SAVE_KEY && e.key !== null) return;
+    G.meta = loadMeta();
+    if (G.view === 'fixed') renderFixed();
+    else if (G.view === 'setup') renderSetup();
+    else if (G.view === 'room') renderRoom();
+  });
 }
 
 /* No fight starts before the fighters' art has arrived: they would be invisible. */
