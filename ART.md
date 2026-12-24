@@ -22,3 +22,7 @@ O azul de cada folha é separado em `<estilo>_accent.webp` e tingido em tempo de
 - Os três cenários continuam desenhados por código (`js/render.js`): o gerador recusou os pedidos de fundo pintado.
 - Cada golpe tem um quadro só; antecipação e recuperação são feitas com inclinação e deslocamento do corpo.
 - Caminhada com dois quadros.
+
+## Weapons
+
+Put the 3x2 weapon sheet (magenta background; knife, hammer, sword / spear, gauntlet, bow) in `art-src/weapons.png` and run `python3 tools/cut_weapons.py`. Painted weapons then replace the drawn ones; the blue pieces take each hero's colour. Then bump `GAME_VERSION` and run `python3 tools/stamp.py`.

@@ -138,11 +138,42 @@ function paintWeapon(c, key, hue) {
   }
 }
 
+/* Painted weapons (tools/cut_weapons.py) replace the drawn ones when present. */
+const PAINTED = {};
 const weaponArt = new Map();
+for (const key of Object.keys(WEAPON_ART)) {
+  PAINTED[key] = ['', '_accent'].map(layer => {
+    const img = new Image();
+    img.onload = () => weaponArt.clear();
+    img.src = `assets/weapons/${key}${layer}.webp`;
+    return img;
+  });
+}
+/* The painting fitted over the drawn weapon's box, its handle on the grip. */
+function paintedSprite(key, hue) {
+  const imgs = PAINTED[key];
+  if (!imgs || imgs.some(i => !i.complete || !i.naturalWidth)) return null;
+  const [img, accent] = imgs;
+  const [x0, x1] = WEAPON_BOX[key];
+  const bow = key === 'arco';
+  const k = bow ? 96 / img.naturalHeight : (x1 - x0) / img.naturalWidth;   // world units per pixel
+  const w = img.naturalWidth * k, h = img.naturalHeight * k;
+  const left = bow ? 2 - w / 2 : x0, top = -h * WEAPON_ART[key].grip;
+  const c = document.createElement('canvas');
+  c.width = Math.ceil(w + 8) * 4; c.height = Math.ceil(h + 8) * 4;
+  const g = c.getContext('2d');
+  g.scale(4, 4);
+  g.imageSmoothingQuality = 'high';
+  g.drawImage(img, 4, 4, w, h);
+  g.drawImage(tintLayer(accent, `hsl(${hue},85%,55%)`), 4, 4, w, h);
+  return { c, ox: 4 - left, oy: 4 - top };
+}
 function weaponSprite(key, hue) {
   const id = key + '|' + hue;
   let art = weaponArt.get(id);
   if (art) return art;
+  art = paintedSprite(key, hue);
+  if (art) { if (weaponArt.size > 40) weaponArt.clear(); weaponArt.set(id, art); return art; }
   const [x0, x1] = WEAPON_BOX[key];
   const half = key === 'arco' ? 52 : 28;
   const c = document.createElement('canvas');
