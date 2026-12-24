@@ -188,7 +188,7 @@ function renderPicker(id) {
     const d = document.createElement('div');
     d.className = 'pick' + (G.picked && G.picked.name === h.name ? ' sel' : '');
     d.innerHTML = heroCard(h);
-    d.addEventListener('click', () => { G.picked = h; renderPicker(id); });
+    d.addEventListener('click', () => { G.picked = h; G.rememberSoldier(h.name); renderPicker(id); });
     box.appendChild(d);
   }
   paintCards(box);
@@ -904,6 +904,21 @@ function tickHeroIntro() {
 
 /* ---------------- wiring ---------------- */
 
+/* The last choices are kept for next time: opponent, difficulty and soldier. */
+function rememberChoices() {
+  let saved = {};
+  try { saved = JSON.parse(localStorage.getItem('prec-choices')) || {}; } catch (e) { /* none yet */ }
+  const keep = () => { try { localStorage.setItem('prec-choices', JSON.stringify(saved)); } catch (e) { /* not remembered */ } };
+  for (const name of ['opp', 'level']) {
+    for (const radio of document.querySelectorAll(`input[name=${name}]`)) {
+      if (radio.value === saved[name]) radio.checked = true;
+      radio.addEventListener('change', () => { saved[name] = radio.value; keep(); });
+    }
+  }
+  G.picked = G.meta.roster.find(h => h.name === saved.soldier) || null;
+  G.rememberSoldier = name => { saved.soldier = name; keep(); };
+}
+
 function bindUI() {
   let muted = false;
   try { muted = localStorage.getItem('prec-muted') === '1'; } catch (e) { /* no storage */ }
@@ -985,6 +1000,7 @@ function init() {
   INPUT.bind();
   bindTouch();
   bindUI();
+  rememberChoices();
   renderFixed();
   show('menu');
   requestAnimationFrame(frame);
