@@ -299,6 +299,8 @@ function beginFight() {
   G.disconnected = false;
   G.overWinner = undefined;
   G.shake = 0;
+  G.freeze = 0;
+  G.slow = 0;
   G.impacts = [];
   G.calls = [];
   G.tally = [0, 1].map(() => ({ hits: 0, combo: 0, parries: 0, counters: 0, grabs: 0 }));
@@ -616,6 +618,7 @@ function onEvent(ev) {
       burst(ev.x, ev.y, ev.syn, ev.big ? 22 : 10);
       sound(ev.syn, ev.big ? 0 : 2, ev.big ? 0.22 : 0.12, ev.big ? 0.28 : 0.18);
       G.shake = Math.max(G.shake, ev.big ? 9 : 4);
+      if (ev.big) G.freeze = Math.max(G.freeze, 70);
       break;
     case 'block':
       G.impacts.push({ x: ev.x, y: ev.y, hue: 210, big: false, t: 0 });
@@ -623,6 +626,7 @@ function onEvent(ev) {
       AudioSys.block();
       break;
     case 'call':
+      G.freeze = Math.max(G.freeze, 110);
       if (ev.text === 'APAROU!') G.tally[ev.by].parries++;
       else if (ev.text === 'AGARRÃO!') G.tally[ev.by].grabs++;
       else G.tally[ev.by].counters++;
@@ -638,7 +642,7 @@ function onEvent(ev) {
       [0, 2, 4].forEach((k, i) => AudioSys.tone(noteFreq(ev.syn, k), 0.5, { type: ev.syn.wave, vol: 0.12, delay: i * 0.04 }));
       break;
     case 'roundEnd':
-      if (ev.reason === 'ko') { AudioSys.explosion(); G.shake = 14; announce('K.O.!', 1.6); }
+      if (ev.reason === 'ko') { AudioSys.explosion(); G.shake = 14; G.slow = 900; announce('K.O.!', 1.6); }
       else announce(ev.winner < 0 ? 'EMPATE' : 'TEMPO!', 1.4);
       break;
     case 'match':
@@ -742,7 +746,11 @@ function pump(now) {
   sampleEdges();
   const m = G.match;
   if (!G.paused && !m.over) {
-    G.acc += dt;
+    // weight of a blow: a very short freeze on heavy hits, slow motion on a knockout
+    let step = dt;
+    if (!G.netMode && G.freeze > 0) { G.freeze -= dt; step = 0; }
+    else if (!G.netMode && G.slow > 0) { G.slow -= dt; step = dt * 0.35; }
+    G.acc += step;
     let guard = 0;
     while (G.acc >= STEP_MS && !m.over && guard++ < 6) {
       if (G.netMode) {
