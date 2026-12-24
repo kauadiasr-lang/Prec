@@ -530,6 +530,11 @@ function beginNetMatch(localIdx, mode, seed, heroes) {
 function onNetMessage(msg) {
   if (!msg || typeof msg !== 'object') return;
   G.lastRecv = Date.now();
+  if (msg.t === 'full' && !ROOM) {
+    closeNet();
+    setLobbyStatus('Essa sala já está cheia: duas pessoas já entraram. Criem outra para jogar.');
+    return;
+  }
   if (msg.t === 'hello' && !ROOM) {
     if (msg.v !== GAME_VERSION) {
       const reason = 'Os dois estão com versões diferentes do jogo. Atualizem a página (Ctrl + F5) e criem uma sala nova.';

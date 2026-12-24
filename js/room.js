@@ -76,7 +76,9 @@ class RoomPeer {
       try {
         await this._start(ROOM_PREFIX + code);
         this.node.on('connection', conn => {
-          if (this.conn && this.conn.open) conn.close(); else { this.reached = true; this._bind(conn); }   // a retry replaces a dead attempt
+          if (this.conn && this.conn.open) {                    // two already here: tell the third why
+            conn.on('open', () => { conn.send({ t: 'full' }); setTimeout(() => conn.close(), 1500); });
+          } else { this.reached = true; this._bind(conn); }     // a retry replaces a dead attempt
         });
         return code;
       } catch (e) {
