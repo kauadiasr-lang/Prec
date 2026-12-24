@@ -18,16 +18,18 @@ Duelo 1x1 estilo Mortal Kombat em HTML5, CSS e JavaScript puro (Canvas 2D e WebA
 
 Os dois modos são melhor de três rounds. Vence quem zerar a vida do rival, ou quem tiver mais vida quando o tempo acabar (99 s).
 
+As lutas acontecem em seis cenários (cidade, templo, caverna, geleira, floresta e deserto), cada um com sua música.
+
 ## Adversário
 
-- **Robô:** a CPU luta contra você. No Modo Fixo o robô também recebe um herói sorteado, único em relação ao seu.
+- **Robô:** a CPU luta contra você. No Modo Fixo o robô também recebe um herói sorteado, único em relação ao seu. O resultado mostra suas vitórias seguidas e o recorde de cada dificuldade.
 - **Revanche:** ao fim da luta, repete os mesmos lutadores; a tela mostra golpes, maior combo, aparos e agarrões.
-- **Treino:** o rival fica parado, não há tempo e a vida volta sozinha. Para testar os poderes.
+- **Treino:** o rival fica parado, não há tempo e a vida volta sozinha. Mostra o dano de cada sequência. Para testar os poderes.
 - **Amigo no mesmo computador:** Jogador 1 usa WASD e J K L U I; Jogador 2 usa as setas e o teclado numérico (1 soco, 2 forte, 3 especial, 5 arma, 0 bloqueio), ou dois controles. Funciona sem internet e não gera moedas.
 - **Código:** jogo entre dois aparelhos.
   1. Um jogador clica em *Criar sala* e fala as **5 letras** para o amigo.
   2. O amigo digita as letras e clica em *Entrar*.
-  3. Os dois vão para a **sala**: veem o soldado um do outro e tocam em *Pronto*. Depois da luta voltam para ela, com o placar e o botão *Revanche*.
+  3. Os dois vão para a **sala**: veem o soldado um do outro e tocam em *Pronto*. Depois da luta voltam para ela, com o placar e o botão *Revanche*. Durante a luta, Esc (ou o botão de pausa) abre o menu para desistir e voltar à sala.
   - A sala usa o servidor público do [PeerJS](https://peerjs.com) para os dois se encontrarem. Os endereços de rede dos dois passam por ele. Jogue só com quem você conhece.
 - **Código longo (sem servidor de salas):** se as 5 letras não funcionarem, abra *Sem servidor* na mesma tela.
   1. O **anfitrião** escolhe o modo, clica em *Gerar meu código* e envia o código ao amigo.
@@ -50,9 +52,10 @@ Os dois modos são melhor de três rounds. Vence quem zerar a vida do rival, ou 
 | S + J | Chute baixo |
 | L | Especial do herói |
 | U | Poder da arma |
-| Esc | Pausar (só contra robô) |
+| Esc | Pausar; no online, abre o menu sem parar a luta |
+| M | Ligar ou desligar o som |
 
-Setas também funcionam para mover e agachar.
+Setas também funcionam para mover e agachar. Fora do online, a luta pausa sozinha se você trocar de aba.
 
 ## Sinestesia
 
