@@ -15,9 +15,10 @@ function buildStage(seed) {
   c.width = STAGE_W * 2; c.height = STAGE_H * 2;
   const ctx = c.getContext('2d');
   ctx.scale(2, 2);
-  const theme = seed % 3;
+  const theme = seed % 6;
   const r = new Rng(seed ^ 0x77aa);
-  const sky = [['#1b0b3a', '#8d2b56', '#ff9a4d'], ['#04061a', '#121c4a', '#3a2c6e'], ['#140305', '#3d0a0a', '#8a240c']][theme];
+  const sky = [['#1b0b3a', '#8d2b56', '#ff9a4d'], ['#04061a', '#121c4a', '#3a2c6e'], ['#140305', '#3d0a0a', '#8a240c'],
+    ['#0a1a3c', '#245a8a', '#a6dcec'], ['#06150f', '#123524', '#4f8a4a'], ['#3a1a4a', '#b0503a', '#ffc46a']][theme];
   const g = ctx.createLinearGradient(0, 0, 0, GROUND);
   g.addColorStop(0, sky[0]); g.addColorStop(0.65, sky[1]); g.addColorStop(1, sky[2]);
   ctx.fillStyle = g;
@@ -31,7 +32,7 @@ function buildStage(seed) {
 
   if (theme === 0) {                         // temple at dusk
     ctx.fillStyle = '#ffd98a';
-    ctx.beginPath(); ctx.arc(480, 250, 92, 0, TAU); ctx.fill();
+    ctx.beginPath(); ctx.arc(480, 160, 56, 0, TAU); ctx.fill();
     poly([[0, 330], [120, 230], [230, 320], [360, 215], [520, 340], [700, 220], [840, 315], [960, 250], [960, 430], [0, 430]], '#4a1f48');
     for (const bx of [150, 810]) {
       for (let k = 0; k < 4; k++) {
@@ -63,7 +64,7 @@ function buildStage(seed) {
         x += w + r.range(2, 14);
       }
     }
-  } else {                                   // lava cavern
+  } else if (theme === 2) {                  // lava cavern
     const lava = ctx.createRadialGradient(480, 430, 20, 480, 430, 420);
     lava.addColorStop(0, 'rgba(255,170,40,0.85)'); lava.addColorStop(1, 'rgba(255,60,0,0)');
     ctx.fillStyle = lava; ctx.fillRect(0, 0, 960, 430);
@@ -79,8 +80,57 @@ function buildStage(seed) {
     }
   }
 
+  if (theme === 3) {                         // glacier under the northern lights
+    for (let i = 0; i < 3; i++) {
+      ctx.strokeStyle = ['rgba(90,255,190,0.16)', 'rgba(120,200,255,0.14)', 'rgba(190,140,255,0.12)'][i];
+      ctx.lineWidth = 34 - i * 6;
+      ctx.beginPath(); ctx.moveTo(-40, 90 + i * 46);
+      ctx.bezierCurveTo(240, 20 + i * 60, 620, 200 + i * 20, 1000, 60 + i * 52); ctx.stroke();
+    }
+    ctx.fillStyle = '#fff';
+    for (let i = 0; i < 70; i++) { ctx.globalAlpha = r.range(0.2, 0.8); ctx.fillRect(r.range(0, 960), r.range(0, 220), 1.5, 1.5); }
+    ctx.globalAlpha = 1;
+    poly([[0, 430], [0, 280], [140, 170], [250, 300], [380, 200], [500, 330], [640, 180], [790, 310], [880, 230], [960, 290], [960, 430]], '#2a5273');
+    for (const [px, py] of [[140, 170], [380, 200], [640, 180], [880, 230]]) poly([[px - 46, py + 44], [px, py], [px + 46, py + 44], [px + 12, py + 30], [px - 8, py + 48]], '#e8f7ff');
+    for (let x = -10; x < 960; x += r.range(60, 130)) {
+      const h = r.range(30, 110), w = r.range(16, 34);
+      poly([[x, 430], [x + w * 0.45, 430 - h], [x + w, 430]], '#7fc4dc');
+      poly([[x, 430], [x + w * 0.45, 430 - h], [x + w * 0.4, 430]], '#c9eef8');
+    }
+  } else if (theme === 4) {                  // deep forest with shrine lanterns
+    ctx.fillStyle = 'rgba(220,255,190,0.07)';
+    for (const x of [170, 430, 720]) poly([[x, 0], [x + 70, 0], [x - 60, 430], [x - 200, 430]], 'rgba(220,255,190,0.06)');
+    for (const [color, base, count] of [['#0f2a1c', 26, 13], ['#081810', 44, 7]]) {
+      for (let i = 0; i < count; i++) {
+        const x = (i + r.range(0.1, 0.9)) * (960 / count), w = base * r.range(0.6, 1.2);
+        ctx.fillStyle = color; ctx.fillRect(x - w / 2, 0, w, GROUND);
+        poly([[x - w * 1.3, 430], [x - w / 2, 360], [x + w / 2, 360], [x + w * 1.3, 430]], color);
+      }
+      for (let x = -40; x < 1000; x += r.range(50, 90)) {
+        ctx.fillStyle = color; ctx.beginPath(); ctx.arc(x, r.range(-10, 50), r.range(40, 80), 0, TAU); ctx.fill();
+      }
+    }
+    for (const x of [130, 830]) {
+      ctx.fillStyle = '#2c3a33'; ctx.fillRect(x - 6, 350, 12, 80); ctx.fillRect(x - 22, 340, 44, 14);
+      ctx.fillStyle = '#ffcf6a'; ctx.fillRect(x - 13, 316, 26, 24);
+      poly([[x - 28, 316], [x, 296], [x + 28, 316]], '#2c3a33');
+    }
+  } else if (theme === 5) {                  // desert ruins at sunset
+    ctx.fillStyle = '#ffe9a8'; ctx.beginPath(); ctx.arc(250, 190, 62, 0, TAU); ctx.fill();
+    poly([[250, 430], [520, 200], [790, 430]], '#8a3f34');
+    poly([[520, 200], [790, 430], [600, 430]], '#5e2830');
+    poly([[640, 430], [820, 280], [1000, 430]], '#733333');
+    poly([[0, 430], [0, 350], [160, 320], [330, 372], [520, 345], [720, 385], [960, 330], [960, 430]], '#4c2228');
+    for (const [x, h] of [[70, 190], [140, 120], [860, 160], [920, 220]]) {
+      ctx.fillStyle = '#2e141c'; ctx.fillRect(x - 17, 430 - h, 34, h);
+      ctx.fillRect(x - 25, 430 - h - 12, 50, 14);
+      ctx.fillStyle = '#5a2a2c'; ctx.fillRect(x - 9, 430 - h + 4, 6, h - 12);
+    }
+  }
+
   // floor with perspective boards
-  const floor = [['#5b2b22', '#24100d'], ['#3a3f5e', '#12142a'], ['#3b1a14', '#120605']][theme];
+  const floor = [['#5b2b22', '#24100d'], ['#3a3f5e', '#12142a'], ['#3b1a14', '#120605'],
+    ['#4d7f99', '#143246'], ['#2f4a2c', '#0b1a10'], ['#8a5a36', '#35190f']][theme];
   const fg = ctx.createLinearGradient(0, GROUND - 14, 0, STAGE_H);
   fg.addColorStop(0, floor[0]); fg.addColorStop(1, floor[1]);
   ctx.fillStyle = fg;
@@ -100,8 +150,8 @@ function drawStage(ctx, seed, t) {
   if (stageCache.seed !== seed) buildStage(seed);
   ctx.drawImage(stageCache.canvas, 0, 0, STAGE_W, STAGE_H);
   const theme = stageCache.theme;
-  // drifting petals, fireflies or embers
-  const color = ['#ff9ec4', '#9fd4ff', '#ffb23a'][theme];
+  // drifting petals, fireflies, embers, snow, spores or sand
+  const color = ['#ff9ec4', '#9fd4ff', '#ffb23a', '#ffffff', '#d6ff7a', '#ffdca0'][theme];
   ctx.fillStyle = color;
   for (let i = 0; i < 28; i++) {
     const x = (i * 137 + t * (theme === 2 ? 8 : 22) * (1 + (i % 3))) % 980 - 10;
