@@ -988,10 +988,12 @@ function drawFrame(now) {
     ctx.textAlign = 'center';
     ctx.lineWidth = 6;
     ctx.strokeStyle = 'rgba(10,0,10,0.85)';
-    const y = Math.max(150, c.y) - (now - c.at) / 25;
-    ctx.strokeText(c.text, c.x, y);
+    // the fight is drawn through the camera and this text is not: follow the same view
+    const x = clamp(STAGE_W / 2 + (c.x - camera.x) * camera.zoom, 110, STAGE_W - 110);
+    const y = Math.max(150, GROUND_SCREEN_Y + (c.y - 45 - GROUND) * camera.zoom) - (now - c.at) / 25;
+    ctx.strokeText(c.text, x, y);
     ctx.fillStyle = c.text === 'APAROU!' ? '#7fe0ff' : '#ffcf3a';
-    ctx.fillText(c.text, c.x, y);
+    ctx.fillText(c.text, x, y);
   }
   if (G.waiting) {
     ctx.fillStyle = 'rgba(0,0,0,0.5)';
