@@ -507,7 +507,7 @@ function drawBar(ctx, f, i, you, wins) {
     const full = f.fury >= FURY_MAX, fx = left ? 84 : STAGE_W - 84 - 170;
     ctx.fillStyle = 'rgba(0,0,0,0.6)'; ctx.fillRect(fx, 122, 170, 7);
     ctx.fillStyle = full ? '#ff5a3c' : '#9c3524'; ctx.fillRect(left ? fx : fx + 170 * (1 - f.fury / FURY_MAX), 122, 170 * f.fury / FURY_MAX, 7);
-    if (full) label(onTouch() ? '🔥 FÚRIA! botão FÚRIA' : you === 'J2' ? '🔥 FÚRIA! 3 + 5 (ou / e ;)' : '🔥 FÚRIA! L + U', tx, 143, '900 14px Impact, sans-serif', '#ffb08a');
+    if (full) label(onTouch() ? '🔥 FÚRIA! botão FÚRIA' : you === 'J2' ? '🔥 FÚRIA! 3 + 5 (ou ; e Ç)' : '🔥 FÚRIA! L + U', tx, 143, '900 14px Impact, sans-serif', '#ffb08a');
   }
 
   for (let k = 0; k < ROUNDS_TO_WIN; k++) {
