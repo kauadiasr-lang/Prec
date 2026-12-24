@@ -223,7 +223,7 @@ function drawFighter(ctx, f, t, victory) {
   ctx.translate(m.dx, m.dy);
   ctx.rotate(m.rot);
   ctx.scale(m.sx * L.wide, m.sy * L.tall);
-  if (f.hidden > 0 && !ko) ctx.globalAlpha = 0.22;            // Espreitadores fade out
+  if ((f.hidden > 0 || (f.atk && f.atk.sup)) && !ko) ctx.globalAlpha = 0.22;            // Espreitadores fade out
   else if (!ko) drawAura(ctx, f.hero, m.pose, t + f.facing, SPRITE_H, false);
   if ((L.swift || (f.atk && f.atk.name === 'Investida')) && !ko && f.state !== 'stun' && (f.state === 'jump' || f.state === 'attack' || Math.abs(f.vx) > 3)) {
     ctx.save();                              // coloured afterimages behind quick fighters
@@ -328,7 +328,27 @@ function drawImpacts(ctx, impacts) {
   ctx.restore();
 }
 
+/* One of the ninja's shadows: the fighter itself, see-through and trailing its colour. */
+function drawShadow(ctx, p, t, m) {
+  if (p.delay > 0) return;
+  const hero = m.fighters[p.owner].hero, L = looksOf(hero);
+  const pose = p.arrow || p.vy > 2 ? 'jump' : hero.weapon === 'martelo' ? 'crouch' : 'punch';
+  ctx.save();
+  ctx.translate(p.x, p.y + 60);
+  ctx.scale(p.vx < 0 ? -1 : 1, 1);
+  ctx.save();
+  ctx.globalAlpha = 0.35; ctx.translate(-42, 0);
+  drawSilhouette(ctx, hero, pose);
+  ctx.restore();
+  ctx.globalAlpha = 0.85;
+  drawSprite(ctx, hero, pose);
+  drawWeapon(ctx, hero, pose);
+  ctx.restore();
+}
+
 function drawProj(ctx, p, t, m) {
+  if (p.sup && p.delay > 0) return;
+  if (p.kind === 'clone') { drawShadow(ctx, p, t, m); return; }
   if (drawArtProj(ctx, p, t, m)) return;
   const el = heroElement(m, p.owner);
   if (p.kind === 'quake') drawQuake(ctx, p, t, el);
@@ -402,6 +422,12 @@ function drawBar(ctx, f, i, you, wins) {
   const state = (f.burn > 0 ? '  🔥 queimando' : '') + (f.slow > 0 ? '  ❄ lento' : '') + (f.root > 0 ? '  🌿 preso' : '') + (f.poison > 0 ? `  ☠ veneno ×${f.poison}` : '');
   label(`⚔ ${className(f.hero)}${state}`, tx, 97, '700 13px sans-serif', f.wcd === 0 ? '#ffd766' : '#9aa2c9');
   label(`${raceOf(f.hero).icon} ${synergyOf(f.hero).name}`, tx, 114, '700 13px sans-serif', '#d8d2f0');
+  if (hasSuper(f.hero)) {                      // the fury bar, and how to spend it
+    const full = f.fury >= FURY_MAX, fx = left ? 84 : STAGE_W - 84 - 170;
+    ctx.fillStyle = 'rgba(0,0,0,0.6)'; ctx.fillRect(fx, 122, 170, 7);
+    ctx.fillStyle = full ? '#ff5a3c' : '#9c3524'; ctx.fillRect(left ? fx : fx + 170 * (1 - f.fury / FURY_MAX), 122, 170 * f.fury / FURY_MAX, 7);
+    if (full) label(onTouch() ? '🔥 FÚRIA! botão FÚRIA' : you === 'J2' ? '🔥 FÚRIA! especial + arma' : '🔥 FÚRIA! L + U', tx, 143, '900 14px Impact, sans-serif', '#ffb08a');
+  }
 
   for (let k = 0; k < ROUNDS_TO_WIN; k++) {
     const cx = left ? 402 - k * 24 : STAGE_W - 402 + k * 24;
@@ -453,6 +479,10 @@ function drawFight(ctx, view, t) {
   ctx.fillRect(-20, -20, STAGE_W + 40, STAGE_H + 40);
   applyCamera(ctx);
   drawStage(ctx, m.seed, t);
+  if (m.projs.some(p => p.sup)) {           // the stage dims for the technique
+    ctx.fillStyle = 'rgba(6,4,20,0.6)';
+    ctx.fillRect(-400, -400, STAGE_W + 800, STAGE_H + 800);
+  }
   const winner = m.phase === 'end' ? m.roundWinners[m.roundWinners.length - 1] : -1;
   // the attacker is drawn on top
   const order = m.fighters[0].state === 'attack' ? [1, 0] : [0, 1];

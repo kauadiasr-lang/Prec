@@ -817,6 +817,13 @@ function onEvent(ev) {
       burst(ev.x, ev.y, ev.syn, 6);
       AudioSys.block();
       break;
+    case 'super':
+      G.freeze = Math.max(G.freeze, 500);
+      G.shake = Math.max(G.shake, 6);
+      callSound('CONTRA!');
+      announce(ev.name, 1.2);
+      burst(ev.x, ev.y, ev.syn, 30);
+      break;
     case 'call':
       G.freeze = Math.max(G.freeze, 110);
       callSound(ev.text);
@@ -1038,6 +1045,7 @@ function drawFrame(now) {
   const ctx = G.ctx;
   ctx.setTransform(1, 0, 0, 1, 0, 0);
   if (calm.matches) G.shake = 0;
+  document.body.classList.toggle('fury', superReady(G.match.fighters[G.localIdx]));
   drawFight(ctx, G, now / 1000);
   if (G.shake > 0.3) G.shake *= 0.85; else G.shake = 0;
   G.calls = G.calls.filter(c => now - c.at < 800);           // "APAROU!", "CONTRA!"
@@ -1105,6 +1113,7 @@ function heroSheet(h, who) {
     <p><i>U · ${esc(art.cls)}</i> ${esc(power)}</p>
     <p><i>${raceOf(h).icon} ${esc(raceOf(h).name)} · ${esc(syn.name)}</i> ${esc(syn.desc)}</p>
     <p><i>Passiva · ${esc(pa.name)}</i> ${esc(pa.desc)}</p>
+    ${hasSuper(h) ? `<p><i>Fúria (${onTouch() ? 'botão FÚRIA' : 'L + U'}) · ${esc(superName(h))}</i> Cópias cruzam o rival: ${esc(SHADOW_ARMS[w.key].text)}; ${esc(SHADOW_RACE[raceOf(h).key])}.</p>` : ''}
     <p><i>Arma · ${esc(w.name)}</i> ${esc(w.bonus)}</p>
     <p><i>${onTouch() ? 'Soco / Forte' : 'J / K'}</i> ${esc(armText(h))}</p>
   </div>`;

@@ -379,3 +379,7 @@ O soco (J) e o golpe forte (K) são feitos com a arma:
 | Lança | Cutucada, de longe | Carga: avança golpeando |
 | Manoplas | Direto, muito rápido | Gancho: joga o rival para o alto |
 | Arco | Arcada | Flechada: atira uma flecha |
+
+## Fúria
+
+Só o ninja por enquanto. A barra enche ao bater e ao apanhar; cheia, **L + U** (no celular, o botão FÚRIA) lança **Mil Sombras**. A arma muda o que as cópias fazem, o elemento o que fica no rival e a raça como elas se comportam.

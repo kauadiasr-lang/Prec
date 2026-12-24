@@ -34,7 +34,7 @@ function bindTouch() {
     pad.addEventListener(type, e => { if (e.pointerId === finger) { finger = null; steer(null); } });
   }
   document.querySelectorAll('#touch [data-key]').forEach(b => {
-    const set = on => { press(b.dataset.key, on); b.classList.toggle('on', on); };
+    const set = on => { b.dataset.key.split(' ').forEach(code => press(code, on)); b.classList.toggle('on', on); };
     b.addEventListener('pointerdown', e => { e.preventDefault(); ensureAudio(); set(true); });
     for (const type of ['pointerup', 'pointercancel', 'pointerleave']) b.addEventListener(type, () => set(false));
   });

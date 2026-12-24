@@ -80,7 +80,7 @@ function newFighter(hero, x, facing) {
     charge: 0, still: 0, hidden: 0, pullT: 0, pullX: 0,
     recent: [], recentT: 0, unguarded: 99, stack: 0, landed: 0, temper: 0, calm: 0, airJump: 0, gate: 0, down: 0, echoT: 0, echoDmg: 0,
     tapT: 0, tapDir: 0, thrust: 0, thrustT: 0, idle: 0, soak: 0, scales: 0, cdScale: 1, halfL: false,
-    overload: false, gliding: false,
+    overload: false, gliding: false, fury: 0, guarded: 0,
   };
 }
 
@@ -132,7 +132,7 @@ function spawnProj(m, owner, x, y, vx, r, life, move, dmg, hue, kind, extra) {
   const bow = hero.weapon === 'arco' ? 1.2 : 1;
   const f = m.fighters[owner];
   const big = synergyOf(hero).awaken && f.hp < f.maxHp * 0.3 ? 1.6 : 1;
-  m.projs.push(Object.assign({ owner, x, y, vx, vy: 0, delay: 0, group: 0, r: r * big, life, dmg: dmg * bow * (big > 1 ? 1.25 : 1), move, hue, kind, dead: false, big }, extra));
+  m.projs.push(Object.assign({ born: m.frame, owner, x, y, vx, vy: 0, delay: 0, group: 0, r: r * big, life, dmg: dmg * bow * (big > 1 ? 1.25 : 1), move, hue, kind, dead: false, big }, extra));
 }
 
 /* Shared hit resolution for melee and projectiles. */
@@ -146,12 +146,14 @@ function applyHit(m, ai, di, move, raw, src = 'proj') {
     return;
   }
   if (beats(elementOf(a.hero).key, elementOf(d.hero).key)) raw *= 1.15;
-  raw *= matchup(m, ai, di);
-  if (art.boost) raw *= art.boost(a, d, move);
+  if (!move.sup) raw *= matchup(m, ai, di);             // the technique has its own measured weight
+  if (art.boost && !move.sup) raw *= art.boost(a, d, move);
   const mine = synergyOf(a.hero), theirs = synergyOf(d.hero);
-  if (mine.boost) raw *= mine.boost(m, a, d, move, ai, src);
+  if (mine.boost && !move.sup) raw *= mine.boost(m, a, d, move, ai, src);
   const fx = move.fx;   // set on weapon powers
-  const blocked = d.blocking && !move.unblockable && !(mine.breaker && mine.breaker === move.name) && (move.zone === 'high' || d.crouch);
+  // a guard that stopped the first shadow holds against the rest of the same technique
+  const blocked = !move.unblockable && ((move.sup && d.guarded === move.sup) || (d.blocking && !(mine.breaker && mine.breaker === move.name) && (move.zone === 'high' || d.crouch)));
+  if (blocked && move.sup) d.guarded = move.sup;
   if (blocked && RULES.skill && src === 'melee' && d.fresh && d.guardT <= SKILL.parry) {
     a.state = 'stun'; a.lock = SKILL.parryStun; a.atk = null; a.vx = -a.facing * 3;
     m.events.push({ type: 'block', x: d.x, y: d.y - FIGHTER_H * 0.6, syn: d.hero.syn });
@@ -185,6 +187,13 @@ function applyHit(m, ai, di, move, raw, src = 'proj') {
   if (soften === 0) return;                  // the blow passes through
   const dmg = Math.max(1, Math.round(raw * shield * soften * weaponOf(d.hero).guard * (fx === 'sombra' ? 1.25 : 1)));
   d.hp -= dmg;
+  if (move.sup) {                            // the technique itself feeds nobody's fury
+    if (move.leech) a.hp = Math.min(a.maxHp, a.hp + dmg * move.leech);
+    if (move.refund) a.fury = Math.min(FURY_MAX, a.fury + move.refund);
+  } else {
+    gainFury(a, dmg / d.maxHp * 190);
+    gainFury(d, dmg / d.maxHp * 145);
+  }
   if (d.stone === 0 && !(theirs.unflinching && LIGHT.includes(move.name))) {
     const planted = theirs.anchored && d.onGround && Math.abs(d.vx) < 0.5;
     const hstun = move.normal ? Math.round(move.hstun * move.stale) : move.hstun;
@@ -205,10 +214,10 @@ function applyHit(m, ai, di, move, raw, src = 'proj') {
   else if (fx === 'arcano') { d.cd += 90 * k; d.wcd += 90 * k; }
   if (move.drain) a.hp = Math.min(a.maxHp, a.hp + dmg * PERK.drainHeal);
   m.events.push({ type: 'hit', by: ai, x: d.x, y: d.y - FIGHTER_H * 0.6, dmg, big: move.dmg >= 10, syn: a.hero.syn, combo: a.combo });
-  if (art.onHit && d.hp > 0) art.onHit(m, ai, di, move, dmg);
+  if (art.onHit && d.hp > 0 && !move.sup) art.onHit(m, ai, di, move, dmg);
   if (m.phase !== 'fight') return;
   a.landed++;                                // counts this one
-  if (mine.onHit && d.hp > 0) mine.onHit(m, ai, di, move, dmg, src);
+  if (mine.onHit && d.hp > 0 && !move.sup) mine.onHit(m, ai, di, move, dmg, src);
   if (theirs.onHurt && d.hp > 0) theirs.onHurt(m, di, ai, move, dmg, src);
   if (m.phase !== 'fight') return;
   if (d.hero.passive === 'thorns' && d.hp > 0) {
@@ -262,6 +271,7 @@ function startSpecial(m, i) {
   const f = m.fighters[i], o = m.fighters[1 - i], key = f.hero.special;
   const info = SPECIALS.find(s => s.key === key);
   const syn = synergyOf(f.hero);
+  rememberCast(m, f);
   f.cd = Math.round(info.cd * f.cdScale * (f.halfL ? 0.5 : 1));
   f.halfL = false;
   m.events.push({ type: 'cast', key, x: f.x, y: f.y - FIGHTER_H * 0.5, syn: f.hero.syn });
@@ -291,6 +301,7 @@ function startWeapon(m, i) {
   const f = m.fighters[i];
   const w = weaponOf(f.hero), art = artOf(f.hero);
   const syn = synergyOf(f.hero);
+  rememberCast(m, f);
   f.wcd = Math.round((art.cd || w.cd) * f.cdScale);
   if (syn.halfL) { f.halfL = true; f.cd = Math.floor(f.cd / 2); }
   if (syn.overload) {                        // one quick second cast, then a long wait
@@ -368,6 +379,13 @@ function updateFighter(m, i, bits) {
     f.lock--;
     f.vx *= 0.85;
     if (f.lock <= 0) f.state = 'idle';
+    physics(f);
+    return;
+  }
+
+  // both buttons with the fury full: the character's technique, even out of another move's start
+  if (superReady(f) && (bits & BTN.SP) && (bits & BTN.WP) && (pressed & (BTN.SP | BTN.WP)) && f.onGround && !(f.atk && f.atk.sup)) {
+    startSuper(m, i);
     physics(f);
     return;
   }
@@ -486,7 +504,7 @@ function slashThrough(m, i, move) {
 function reflect(m, i, move) {
   const f = m.fighters[i];
   for (const p of m.projs) {
-    if (p.owner === i || p.noHit || p.delay > 0 || !p.vx) continue;
+    if (p.owner === i || p.noHit || p.sup || p.delay > 0 || !p.vx) continue;
     const ahead = (p.x - f.x) * f.facing;
     if (ahead < -10 || ahead > move.reach + 40 || p.y > f.y || p.y < f.y - FIGHTER_H - 20) continue;
     p.owner = i;
@@ -517,8 +535,12 @@ function updateProjectiles(m) {
     if (p.delay > 0) {                                // not out yet: harmless
       p.delay--;
       if (p.ai === 'orbit') ENTITY_AI.orbit(m, p);
+      // a hit during the wind-up scatters the shadows that had not left yet
+      if (p.sup && m.fighters[p.owner].state === 'stun') p.dead = true;
+      else if (p.sup && p.delay === 0) aimShadow(m, p);
       continue;
     }
+    if (p.homing) p.y += clamp(m.fighters[1 - p.owner].y - 60 - p.y, -7, 7);
     if (p.ai) ENTITY_AI[p.ai](m, p);
     p.x += p.vx;
     p.y += p.vy;
@@ -531,7 +553,7 @@ function updateProjectiles(m) {
     if (p.dead || p.noHit || p.done) continue;
     const j = 1 - p.owner, d = m.fighters[j], h = p.h || p.r;
     // ducking goes under anything flying level at head height
-    if (d.crouch && p.move.zone === 'high' && p.vx && !(p.vy > 2)) continue;
+    if (d.crouch && p.move.zone === 'high' && p.vx && !(p.vy > 2) && !p.sup) continue;
     if (Math.abs(d.x - p.x) < FIGHTER_W / 2 + p.r && p.y + h > d.y - FIGHTER_H && p.y - h < d.y) {
       if (p.group) {                                  // one row of spikes hits only once
         for (const q of m.projs) if (q.group === p.group && q.owner === p.owner) q.done = true;
@@ -662,4 +684,93 @@ function stepMatch(m, inputs) {
     for (const f of m.fighters) { f.vx *= 0.9; physics(f); }
     if (m.t >= END_FRAMES) finishRound(m);
   }
+}
+
+/* ---------------- fury and the character's technique ----------------
+   Only the ninja has one so far. The character decides the technique, the
+   weapon what the shadows do with it, the element what it leaves on the
+   rival and the race how the shadows behave. */
+const FURY_MAX = 100;
+const hasSuper = hero => styleOf(hero) === 'ninja';
+const superReady = f => f.fury >= FURY_MAX && hasSuper(f.hero);
+function gainFury(f, n) {
+  if (hasSuper(f.hero)) f.fury = Math.min(FURY_MAX, f.fury + n * (f.hero.race === 'elfo' ? 1.3 : 1));
+}
+
+const SHADOW_WHO = { humano: 'Sombras', elfo: 'Elfos', anao: 'Anões', ork: 'Orks', sombras: 'Espectros', zumbi: 'Mortos', dragao: 'Dragões', ciborgue: 'Máquinas', demonio: 'Demônios' };
+const superName = hero => `Mil ${SHADOW_WHO[raceOf(hero).key]} de ${ELEMENT_FX[elementOf(hero).key].noun}`;
+
+/* How many shadows, how far apart, and what each weapon adds. */
+const SHADOW_ARMS = {
+  faca:    { n: 7, gap: 4, text: 'sete cortes rápidos' },
+  martelo: { n: 3, gap: 12, launch: 9, text: 'três marteladas, a última levanta' },
+  espada:  { n: 5, gap: 7, r: 34, text: 'cinco cortes largos' },
+  lanca:   { n: 5, gap: 7, front: true, kb: 6, text: 'cinco estocadas que empurram para a parede' },
+  manopla: { n: 5, gap: 7, launch: 10, text: 'cinco socos, o último arremessa para o alto' },
+  arco:    { n: 6, gap: 6, rain: true, text: 'seis flechas vindas do alto' },
+};
+const SHADOW_RACE = {
+  humano: 'acertando a última, devolve parte da Fúria', elfo: 'perseguem o rival no ar; a Fúria enche mais rápido',
+  anao: 'nada interrompe você durante a técnica', ork: 'mais forte quanto menos vida você tiver',
+  sombras: 'não dá para defender, mas causam menos', zumbi: 'prendem as pernas e roubam vida',
+  dragao: 'mergulham voando', ciborgue: 'dois disparos extras no fim', demonio: 'custa vida, causa muito mais',
+};
+
+/* The two buttons rarely land on the same frame: what the first one started
+   a moment ago is taken back, cooldown and all. */
+const PAIR_FRAMES = 8;
+function rememberCast(m, f) {
+  if (superReady(f)) f.before = { at: m.frame, cd: f.cd, wcd: f.wcd, shield: f.shield };
+}
+function takeBack(m, i) {
+  const f = m.fighters[i], was = f.before;
+  if (!was || m.frame - was.at > PAIR_FRAMES) return;
+  f.cd = was.cd; f.wcd = was.wcd; f.shield = was.shield;
+  m.projs = m.projs.filter(p => p.owner !== i || p.born < was.at);
+}
+
+function startSuper(m, i) {
+  takeBack(m, i);
+  const f = m.fighters[i], o = m.fighters[1 - i], race = raceOf(f.hero).key, key = weaponOf(f.hero).key;
+  const arm = SHADOW_ARMS[key], el = elementOf(f.hero).key, hue = f.hero.syn.hue, group = m.frame * 2 + i + 1;
+  f.fury = 0;
+  let total = o.maxHp * 0.32 * clamp(f.hero.stats.dmg, 0.85, 1.15);
+  if (race === 'ork') total *= 1 + (1 - f.hp / f.maxHp) * 0.5;
+  if (race === 'sombras') total *= 0.7;
+  if (race === 'demonio') { total *= 1.35; f.hp = Math.max(1, f.hp - f.maxHp * 0.08); }
+  if (race === 'anao') f.stone = arm.n * arm.gap + 50;
+  if (race === 'zumbi' && o.onGround) o.root = 80;
+  const base = { name: 'Mil Sombras', zone: 'high', kb: arm.kb || 2, hstun: 22, bstun: 12, dmg: 8, sup: group,
+    unblockable: race === 'sombras', leech: race === 'zumbi' ? 0.25 : 0 };
+  let last = 0;
+  for (let k = 0; k < arm.n; k++) {
+    const move = Object.assign({}, base);
+    if (k === arm.n - 1) {                       // the element and the finish come with the last one
+      Object.assign(move, { fx: el, dmg: 14, refund: race === 'humano' ? 35 : 0 });
+      if (arm.launch) move.launch = arm.launch;
+      if (el === 'gelo') move.freeze = 45;
+    }
+    last = 24 + k * arm.gap;
+    spawnProj(m, i, f.x, f.y - 60, 0, arm.r || 20, 34, move, total / arm.n, hue, 'clone', {
+      delay: last, sup: true, pierce: true, side: (arm.front || k % 2 === 0 ? 1 : -1) * f.facing,
+      dive: arm.rain ? 'rain' : race === 'dragao' ? 'dive' : null, homing: race === 'elfo', arrow: arm.rain });
+  }
+  if (race === 'ciborgue') for (let k = 0; k < 2; k++) {
+    last += 8;
+    spawnProj(m, i, f.x, f.y - 70, 0, 12, 60, Object.assign({}, base), o.maxHp * 0.035, hue, 'flecha', { delay: last, sup: true, pierce: true, side: f.facing, shot: true, el });
+  }
+  castState(f, last + 12);
+  f.atk.sup = true;
+  m.events.push({ type: 'super', by: i, name: superName(f.hero), x: f.x, y: f.y - FIGHTER_H * 0.5, syn: f.hero.syn });
+}
+
+/* A shadow picks its path only as it leaves, so it can still be jumped. */
+function aimShadow(m, p) {
+  const f = m.fighters[p.owner], d = m.fighters[1 - p.owner];
+  p.y = d.y - 60;
+  if (p.shot) { p.x = f.x + p.side * 30; p.y = f.y - 70; p.vx = p.side * 15; }
+  else if (p.dive) {                             // from above, at an angle
+    const steep = p.dive === 'rain' ? 9 : 11;
+    p.x = d.x - p.side * steep * 13; p.y = d.y - 60 - 13 * 12; p.vx = p.side * steep; p.vy = 12;
+  } else { p.x = clamp(d.x - p.side * 220, -40, STAGE_W + 40); p.vx = p.side * 14; }
 }

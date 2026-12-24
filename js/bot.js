@@ -22,6 +22,7 @@ class Bot {
       if (this.rest > 0) { this.rest--; return 0; }
       if (r() < 0.012) { this.rest = 20 + Math.floor(r() * 30); return 0; }
     }
+    if (superReady(me) && me.onGround && Math.abs(opp.x - me.x) < 420 && !opp.blocking && r() < 0.06 * this.level) return BTN.SP | BTN.WP;
     let bits = 0;
     const dist = opp.x - me.x;
     const ad = Math.abs(dist);

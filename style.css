@@ -254,3 +254,9 @@ body.touch #intro { cursor: pointer; }
 
 /* the tower sets its own difficulty */
 #v-setup:has(input[value=tower]:checked) #level-box { display: none; }
+
+/* the fury button floats over the others, only while the bar is full */
+#touch-buttons { position: relative; }
+#touch #touch-fury { display: none; position: absolute; right: 0; bottom: 100%; margin-bottom: 8px; width: 96px; height: 46px; border-radius: 23px; background: linear-gradient(180deg, #ff6a3c, #8a140c); font-size: 15px; }
+body.fury #touch #touch-fury { display: block; }
+body.fury #touch #touch-fury.on { background: #ffcf3a; }
