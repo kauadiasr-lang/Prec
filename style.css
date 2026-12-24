@@ -227,3 +227,6 @@ body.touch #intro { cursor: pointer; }
 @media (max-width: 760px), (max-height: 560px) {
   #v-room .actions { position: sticky; bottom: 0; z-index: 3; padding: 10px 0 12px; background: linear-gradient(transparent, #0d0309 35%); }
 }
+
+/* Arriving by an invite link: the join box is the one you need. */
+#v-lobby.invited .cols .box:last-child { order: -1; }

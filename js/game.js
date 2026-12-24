@@ -352,6 +352,7 @@ function openLobby() {
   $('guest-answer').value = '';
   $('lobby-roster-box').classList.toggle('hidden', G.setupMode !== 'fixed');
   if (G.setupMode === 'fixed') renderPicker('lobby-roster');
+  $('v-lobby').classList.remove('invited');
   show('lobby');
 }
 
@@ -369,6 +370,7 @@ function openInvite() {
   G.versus = false;
   G.training = false;
   openLobby();
+  $('v-lobby').classList.add('invited');                // "join" comes first
   $('room-input').value = code;
   $('btn-room-join').disabled = true;
   setLobbyStatus('Carregando o jogo…');
