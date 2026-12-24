@@ -609,6 +609,18 @@ function sound(syn, idx, dur, vol) {
   AudioSys.tone(noteFreq(syn, idx), dur, { type: syn.wave, vol, slide: -40 });
 }
 
+/* The phone or the gamepad shakes when you are the one hit. */
+function rumble(ms) {
+  if (onTouch() && navigator.vibrate) navigator.vibrate(ms);
+  const pads = navigator.getGamepads ? Array.from(navigator.getGamepads()) : [];
+  for (const g of pads) {
+    if (g && g.vibrationActuator) g.vibrationActuator.playEffect('dual-rumble', { duration: ms, strongMagnitude: 0.6, weakMagnitude: 0.4 }).catch(() => {});
+  }
+}
+
+/* People who ask their system for less motion get a still camera. */
+const calm = window.matchMedia ? window.matchMedia('(prefers-reduced-motion: reduce)') : { matches: false };
+
 /* A ring of steel for a parry, a sharp rise for a counter, a heavy thud for a grab. */
 function callSound(text) {
   if (text === 'APAROU!') {
@@ -637,6 +649,7 @@ function onEvent(ev) {
       announce('LUTA!', 0.7);
       break;
     case 'hit':
+      if (!G.versus && ev.by !== G.localIdx) rumble(ev.big ? 60 : 25);
       G.tally[ev.by].hits++;
       G.tally[ev.by].combo = Math.max(G.tally[ev.by].combo, ev.combo);
       if (ev.combo >= 2) G.calls.push({ text: `${ev.combo} GOLPES`, x: ev.x, y: ev.y - 90, at: performance.now() });
@@ -669,7 +682,7 @@ function onEvent(ev) {
       [0, 2, 4].forEach((k, i) => AudioSys.tone(noteFreq(ev.syn, k), 0.5, { type: ev.syn.wave, vol: 0.12, delay: i * 0.04 }));
       break;
     case 'roundEnd':
-      if (ev.reason === 'ko') { AudioSys.explosion(); G.shake = 14; G.slow = 900;
+      if (ev.reason === 'ko') { AudioSys.explosion(); G.shake = 14; G.slow = 900; rumble(160);
         const win = G.match.fighters[ev.winner];             // won without a scratch
         announce(win && win.hp >= win.maxHp ? 'PERFEITO!' : 'K.O.!', 1.6);
       }
@@ -824,6 +837,7 @@ function pump(now) {
 function drawFrame(now) {
   const ctx = G.ctx;
   ctx.setTransform(1, 0, 0, 1, 0, 0);
+  if (calm.matches) G.shake = 0;
   drawFight(ctx, G, now / 1000);
   if (G.shake > 0.3) G.shake *= 0.85; else G.shake = 0;
   G.calls = G.calls.filter(c => now - c.at < 800);           // "APAROU!", "CONTRA!"
