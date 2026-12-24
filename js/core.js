@@ -333,7 +333,8 @@ const AudioSys = {
     const d = this._noiseBuf.getChannelData(0);
     for (let i = 0; i < len; i++) d[i] = Math.random() * 2 - 1;
   },
-  resume() { if (this.ctx && this.ctx.state === 'suspended') this.ctx.resume(); },
+  resume() { if (this.ctx && this.ctx.state !== 'running' && this.ctx.state !== 'closed') this.ctx.resume(); },   // iOS says "interrupted"
+  suspend() { if (this.ctx && this.ctx.state === 'running') this.ctx.suspend(); },
   setMaster(v) { if (this.master) this.master.gain.value = v; },
   setMusic(v) { if (this.musicGain) this.musicGain.gain.value = v; },
   now() { return this.ctx ? this.ctx.currentTime : 0; },

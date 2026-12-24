@@ -1148,6 +1148,8 @@ function forfeit(loser) {
 function bindUI() {
   window.addEventListener('popstate', goBack);
   document.addEventListener('visibilitychange', keepScreenOn);
+  // no music from a game that is not on screen
+  document.addEventListener('visibilitychange', () => { if (document.hidden) AudioSys.suspend(); else AudioSys.resume(); });
   // leaving the tab mid-fight pauses it; online the friend is still playing, so it goes on
   document.addEventListener('visibilitychange', () => {
     if (document.hidden && G.view === 'fight' && G.match && !G.match.over && !G.netMode && !G.paused) toggleMenu();
