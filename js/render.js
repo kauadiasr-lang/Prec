@@ -368,7 +368,7 @@ function drawBlow(ctx, p, t, m) {
   const hero = m.fighters[p.owner].hero, hue = p.hue, way = m.fighters[p.owner].facing;
   if (p.kind === 'palm') {                       // the statue's weapon coming down
     glowAt(ctx, hue, p.x, p.y, 80, 0.7);
-    drawGreatWeapon(ctx, hero, p.x, p.y, 2.2, way, way * 1.3);
+    drawGreatWeapon(ctx, hero, p.x, p.y - 140, 2.2, way, way * 1.8);   // the hand above, the head on the spot
   } else if (p.kind === 'eclipse') {             // a piece of the fallen star
     glowAt(ctx, hue, p.x, p.y, p.end ? 90 : 50, 0.9);
     glowAt(ctx, hue, p.x, p.y - 50, 30, 0.5);
