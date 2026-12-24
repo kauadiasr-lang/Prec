@@ -223,7 +223,7 @@ function drawFighter(ctx, f, t, victory) {
   ctx.translate(m.dx, m.dy);
   ctx.rotate(m.rot);
   ctx.scale(m.sx * L.wide, m.sy * L.tall);
-  if ((f.hidden > 0 || (f.atk && f.atk.sup)) && !ko) ctx.globalAlpha = 0.22;            // Espreitadores fade out
+  if ((f.hidden > 0 || (f.atk && f.atk.sup === 'ninja')) && !ko) ctx.globalAlpha = 0.22;            // Espreitadores fade out
   else if (!ko) drawAura(ctx, f.hero, m.pose, t + f.facing, SPRITE_H, false);
   if ((L.swift || (f.atk && f.atk.name === 'Investida')) && !ko && f.state !== 'stun' && (f.state === 'jump' || f.state === 'attack' || Math.abs(f.vx) > 3)) {
     ctx.save();                              // coloured afterimages behind quick fighters
@@ -241,6 +241,11 @@ function drawFighter(ctx, f, t, victory) {
   if ((f.state === 'cast' || f.state === 'attack') && f.atk && f.atk.weapon === 'martelo') {
     if (f.st < (f.state === 'attack' ? f.atk.startup : 15)) m.pose = 'win';
     else { m.pose = 'crouch'; turn = 55; }
+  }
+  if (f.atk && f.atk.sup === 'brigao' && !ko) {                   // charging: a trail behind
+    ctx.save();
+    for (const k of [2, 1]) { ctx.globalAlpha = 0.5 / k; ctx.save(); ctx.translate(-34 * k, 0); drawSilhouette(ctx, f.hero, m.pose); ctx.restore(); }
+    ctx.restore();
   }
   if (synergyOf(f.hero).clone && f.state === 'attack' && !ko) {   // the night clone, a step behind
     ctx.save();
@@ -346,9 +351,85 @@ function drawShadow(ctx, p, t, m) {
   ctx.restore();
 }
 
+/* The weapon alone, held at (x, y) and blown up to `size`. */
+function drawGreatWeapon(ctx, hero, x, y, size, facing, angle) {
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.rotate(angle);
+  ctx.scale(facing * size, size);
+  ctx.translate(-42, 92);
+  drawWeapon(ctx, hero, 'punch');
+  ctx.restore();
+}
+const glowAt = (ctx, hue, x, y, r, a) => { ctx.save(); stamp(ctx, `hsla(${hue},100%,66%,1)`, x, y, r, a); ctx.restore(); };
+
+/* The blows of the other five techniques. */
+function drawBlow(ctx, p, t, m) {
+  const hero = m.fighters[p.owner].hero, hue = p.hue, way = m.fighters[p.owner].facing;
+  if (p.kind === 'palm') {                       // the statue's weapon coming down
+    glowAt(ctx, hue, p.x, p.y, 80, 0.7);
+    drawGreatWeapon(ctx, hero, p.x, p.y, 2.2, way, way * 1.3);
+  } else if (p.kind === 'eclipse') {             // a piece of the fallen star
+    glowAt(ctx, hue, p.x, p.y, p.end ? 90 : 50, 0.9);
+    glowAt(ctx, hue, p.x, p.y - 50, 30, 0.5);
+    ctx.fillStyle = '#10061c'; ctx.beginPath(); ctx.arc(p.x, p.y, p.r * 0.6, 0, TAU); ctx.fill();
+    ctx.strokeStyle = `hsl(${hue},100%,70%)`; ctx.lineWidth = 3; ctx.stroke();
+  } else if (p.kind === 'rush') {
+    drawGreatWeapon(ctx, hero, p.x, p.y, 1.5, way, way * (p.k % 2 ? -0.8 : 0.8));
+    glowAt(ctx, hue, p.x, p.y, 55, 0.7);
+  } else if (p.kind === 'slash') {               // one bright line across the stage
+    const fade = clamp(p.life / 9, 0, 1), y = p.y + (p.k % 3 - 1) * 14;
+    ctx.save();
+    ctx.globalCompositeOperation = 'lighter';
+    for (const [w, color] of [[16, `hsla(${hue},100%,55%,${0.35 * fade})`], [4, `rgba(255,255,255,${0.9 * fade})`]]) {
+      ctx.beginPath();
+      ctx.moveTo(p.x - 420, y); ctx.quadraticCurveTo(p.x, y - w, p.x + 420, y); ctx.quadraticCurveTo(p.x, y + w, p.x - 420, y);
+      ctx.fillStyle = color; ctx.fill();
+    }
+    ctx.restore();
+  } else if (p.kind === 'army') {                // a ghost soldier marching
+    const pose = p.vy > 2 ? 'jump' : Math.floor(t * 8 + p.k) % 2 ? 'walk' : 'guard';
+    ctx.save();
+    ctx.translate(p.x, p.y + 55);
+    ctx.scale(p.vx < 0 ? -1 : 1, 1);
+    ctx.globalAlpha = 0.75;
+    drawSilhouette(ctx, hero, pose);
+    ctx.globalAlpha = 0.9;
+    drawWeapon(ctx, hero, pose);
+    ctx.restore();
+  }
+}
+
+/* What stands behind the fighters while a technique is under way. */
+function drawSuperBack(ctx, m, t) {
+  for (const [i, f] of m.fighters.entries()) {
+    const waiting = m.projs.filter(p => p.owner === i && p.sup && p.delay > 0);
+    if (!waiting.length) continue;
+    const hue = f.hero.syn.hue;
+    if (styleOf(f.hero) === 'monge') {           // the giant statue
+      ctx.save();
+      ctx.translate(f.x - f.facing * 60, GROUND + 20);
+      ctx.scale(f.facing * 2.3, 2.3);
+      ctx.globalAlpha = 0.4;
+      drawSilhouette(ctx, f.hero, waiting.length % 2 ? 'punch' : 'guard');
+      ctx.restore();
+    } else if (styleOf(f.hero) === 'mistico') {  // the star the weapon became
+      const x = m.fighters[1 - i].x, y = 150, r = 62 + Math.sin(t * 9) * 4;
+      glowAt(ctx, hue, x, y, 150, 0.8);
+      ctx.fillStyle = '#10061c'; ctx.beginPath(); ctx.arc(x, y, r, 0, TAU); ctx.fill();
+      ctx.strokeStyle = `hsl(${hue},100%,70%)`; ctx.lineWidth = 5; ctx.stroke();
+      drawGreatWeapon(ctx, f.hero, x, y, 1.1, 1, t * 5);
+    } else if (styleOf(f.hero) === 'cavaleiro') {  // the weapon planted in the ground
+      glowAt(ctx, hue, f.x + f.facing * 46, GROUND - 6, 60, 0.8);
+      drawGreatWeapon(ctx, f.hero, f.x + f.facing * 46, GROUND - 34, 1.3, f.facing, f.facing * 1.57);
+    }
+  }
+}
+
 function drawProj(ctx, p, t, m) {
   if (p.sup && p.delay > 0) return;
   if (p.kind === 'clone') { drawShadow(ctx, p, t, m); return; }
+  if (p.sup && p.kind !== 'flecha') { drawBlow(ctx, p, t, m); return; }
   if (drawArtProj(ctx, p, t, m)) return;
   const el = heroElement(m, p.owner);
   if (p.kind === 'quake') drawQuake(ctx, p, t, el);
@@ -486,6 +567,7 @@ function drawFight(ctx, view, t) {
   const winner = m.phase === 'end' ? m.roundWinners[m.roundWinners.length - 1] : -1;
   // the attacker is drawn on top
   const order = m.fighters[0].state === 'attack' ? [1, 0] : [0, 1];
+  drawSuperBack(ctx, m, t);
   for (const i of order) drawFighter(ctx, m.fighters[i], t, i === winner && m.t > 30);
   for (const p of m.projs) drawProj(ctx, p, t, m);
   view.fx.draw(ctx);

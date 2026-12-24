@@ -382,4 +382,13 @@ O soco (J) e o golpe forte (K) são feitos com a arma:
 
 ## Fúria
 
-Só o ninja por enquanto. A barra enche ao bater e ao apanhar; cheia, **L + U** (no celular, o botão FÚRIA) lança **Mil Sombras**. A arma muda o que as cópias fazem, o elemento o que fica no rival e a raça como elas se comportam.
+A barra enche ao bater e ao apanhar; cheia, **L + U** (no celular, o botão FÚRIA) lança a técnica do personagem. A arma muda como os golpes vêm, o elemento o que fica no rival e a raça como a técnica se comporta.
+
+| Personagem | Técnica |
+| --- | --- |
+| Ninja | Mil Sombras: cópias cruzam o rival |
+| Monge | Palma do Céu: uma estátua gigante desce a arma do céu |
+| Brigão | Sem Freio: atropela e arrasta até a parede |
+| Samurai | Corte Único: atravessa o rival num corte rente ao chão |
+| Cavaleiro | Juramento: um exército fantasma marcha |
+| Místico | Eclipse: a arma vira um astro e despenca |

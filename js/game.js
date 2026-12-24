@@ -743,6 +743,7 @@ function announce(text, dur) {
   narrate(text);
   const el = $('announce');
   el.textContent = text;
+  el.classList.toggle('long', text.length > 14);     // a technique's name has to fit the stage
   el.classList.remove('show');
   void el.offsetWidth;
   el.classList.add('show');
@@ -1115,7 +1116,7 @@ function heroSheet(h, who) {
     <p><i>U · ${esc(art.cls)}</i> ${esc(power)}</p>
     <p><i>${raceOf(h).icon} ${esc(raceOf(h).name)} · ${esc(syn.name)}</i> ${esc(syn.desc)}</p>
     <p><i>Passiva · ${esc(pa.name)}</i> ${esc(pa.desc)}</p>
-    ${hasSuper(h) ? `<p><i>Fúria (${onTouch() ? 'botão FÚRIA' : 'L + U'}) · ${esc(superName(h))}</i> Cópias cruzam o rival: ${esc(SHADOW_ARMS[w.key].text)}; ${esc(SHADOW_RACE[raceOf(h).key])}.</p>` : ''}
+    ${hasSuper(h) ? `<p><i>Fúria (${onTouch() ? 'botão FÚRIA' : 'L + U'}) · ${esc(superName(h))}</i> ${esc(techOf(h).does)}: ${esc(SHADOW_ARMS[w.key].text)}; ${esc(SHADOW_RACE[raceOf(h).key])}.</p>` : ''}
     <p><i>Arma · ${esc(w.name)}</i> ${esc(w.bonus)}</p>
     <p><i>${onTouch() ? 'Soco / Forte' : 'J / K'}</i> ${esc(armText(h))}</p>
   </div>`;

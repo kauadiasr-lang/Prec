@@ -538,6 +538,7 @@ function updateProjectiles(m) {
       // a hit during the wind-up scatters the shadows that had not left yet
       if (p.sup && m.fighters[p.owner].state === 'stun') p.dead = true;
       else if (p.sup && p.delay === 0) aimShadow(m, p);
+      else if (p.sup) chargeShadow(m, p);
       continue;
     }
     if (p.homing) p.y += clamp(m.fighters[1 - p.owner].y - 60 - p.y, -7, 7);
@@ -687,33 +688,49 @@ function stepMatch(m, inputs) {
 }
 
 /* ---------------- fury and the character's technique ----------------
-   Only the ninja has one so far. The character decides the technique, the
-   weapon what the shadows do with it, the element what it leaves on the
-   rival and the race how the shadows behave. */
+   The character decides the technique, the weapon how its blows come, the
+   element what it leaves on the rival and the race how it behaves. */
 const FURY_MAX = 100;
-const hasSuper = hero => styleOf(hero) === 'ninja';
+const SHADOW_WHO = { humano: 'Sombras', elfo: 'Elfos', anao: 'Anões', ork: 'Orks', sombras: 'Espectros', zumbi: 'Mortos', dragao: 'Dragões', ciborgue: 'Máquinas', demonio: 'Demônios' };
+
+/* `power` evens the six out (measured with robot fights); `blows` is how many
+   the weapon gives it; `blow` says when each one leaves and what it looks like. */
+const TECHNIQUES = {
+  ninja: { name: (race, noun) => `Mil ${SHADOW_WHO[race]} de ${noun}`, does: 'Cópias suas cruzam o rival', power: 1,
+    blows: n => n, blow: (k, arm) => ({ delay: 24 + k * arm.gap, kind: 'clone' }) },
+  monge: { name: (race, noun) => `Palma do Céu de ${noun}`, does: 'Uma estátua gigante desce a sua arma do céu onde o rival está', power: 1,
+    blows: n => Math.ceil(n / 2), blow: (k, arm) => ({ delay: 30 + k * (arm.gap + 12), kind: 'palm' }) },
+  brigao: { name: (race, noun) => `Sem Freio de ${noun}`, does: 'Você atropela o rival e o arrasta até a parede', power: 1,
+    blows: n => n, blow: (k, arm) => ({ delay: 26 + k * (arm.gap + 3), kind: 'rush' }) },
+  samurai: { name: (race, noun) => `Corte Único de ${noun}`, does: 'Você atravessa o rival num só corte rente ao chão (dá para pular)', power: 1,
+    blows: n => n, blow: k => ({ delay: 34 + k, kind: 'slash' }) },
+  cavaleiro: { name: (race, noun) => `Juramento de ${noun}`, does: 'Um exército fantasma marcha contra o rival', power: 1,
+    blows: n => n, blow: (k, arm) => ({ delay: 28 + k * (arm.gap + 3), kind: 'army' }) },
+  mistico: { name: (race, noun) => `Eclipse de ${noun}`, does: 'Sua arma vira um astro no céu e despenca em pedaços', power: 1,
+    blows: n => Math.ceil(n / 2) + 1, blow: (k, arm) => ({ delay: 46 + k * (arm.gap + 4), kind: 'eclipse' }) },
+};
+const techOf = hero => TECHNIQUES[styleOf(hero)];
+const hasSuper = hero => !!techOf(hero);
 const superReady = f => f.fury >= FURY_MAX && hasSuper(f.hero);
 function gainFury(f, n) {
   if (hasSuper(f.hero)) f.fury = Math.min(FURY_MAX, f.fury + n * (f.hero.race === 'elfo' ? 1.3 : 1));
 }
+const superName = hero => techOf(hero).name(raceOf(hero).key, ELEMENT_FX[elementOf(hero).key].noun);
 
-const SHADOW_WHO = { humano: 'Sombras', elfo: 'Elfos', anao: 'Anões', ork: 'Orks', sombras: 'Espectros', zumbi: 'Mortos', dragao: 'Dragões', ciborgue: 'Máquinas', demonio: 'Demônios' };
-const superName = hero => `Mil ${SHADOW_WHO[raceOf(hero).key]} de ${ELEMENT_FX[elementOf(hero).key].noun}`;
-
-/* How many shadows, how far apart, and what each weapon adds. */
+/* What each weapon adds to the blows. */
 const SHADOW_ARMS = {
-  faca:    { n: 7, gap: 4, text: 'sete cortes rápidos' },
-  martelo: { n: 3, gap: 12, launch: 9, text: 'três marteladas, a última levanta' },
-  espada:  { n: 5, gap: 7, r: 34, text: 'cinco cortes largos' },
-  lanca:   { n: 5, gap: 7, front: true, kb: 6, text: 'cinco estocadas que empurram para a parede' },
-  manopla: { n: 5, gap: 7, launch: 10, text: 'cinco socos, o último arremessa para o alto' },
-  arco:    { n: 6, gap: 6, rain: true, text: 'seis flechas vindas do alto' },
+  faca:    { n: 7, gap: 4, text: 'muitos golpes rápidos' },
+  martelo: { n: 3, gap: 12, launch: 9, text: 'poucos golpes pesados, o último levanta' },
+  espada:  { n: 5, gap: 7, r: 34, text: 'golpes largos' },
+  lanca:   { n: 5, gap: 7, front: true, kb: 6, text: 'estocadas que empurram para a parede' },
+  manopla: { n: 5, gap: 7, launch: 10, text: 'o último golpe arremessa para o alto' },
+  arco:    { n: 6, gap: 6, rain: true, text: 'flechadas, que no ninja e no exército vêm do alto' },
 };
 const SHADOW_RACE = {
-  humano: 'acertando a última, devolve parte da Fúria', elfo: 'perseguem o rival no ar; a Fúria enche mais rápido',
+  humano: 'acertando o último golpe, devolve parte da Fúria', elfo: 'persegue o rival no ar; a Fúria enche mais rápido',
   anao: 'nada interrompe você durante a técnica', ork: 'mais forte quanto menos vida você tiver',
-  sombras: 'não dá para defender, mas causam menos', zumbi: 'prendem as pernas e roubam vida',
-  dragao: 'mergulham voando', ciborgue: 'dois disparos extras no fim', demonio: 'custa vida, causa muito mais',
+  sombras: 'não dá para defender, mas causa menos', zumbi: 'prende as pernas e rouba vida',
+  dragao: 'alcança o rival voando', ciborgue: 'dois disparos extras no fim', demonio: 'custa vida, causa muito mais',
 };
 
 /* The two buttons rarely land on the same frame: what the first one started
@@ -734,45 +751,77 @@ function takeBack(m, i) {
 function startSuper(m, i) {
   takeBack(m, i);
   const f = m.fighters[i], o = m.fighters[1 - i], race = raceOf(f.hero).key, key = weaponOf(f.hero).key;
+  const tech = techOf(f.hero), style = styleOf(f.hero);
   const arm = SHADOW_ARMS[key], el = elementOf(f.hero).key, hue = f.hero.syn.hue, group = m.frame * 2 + i + 1;
+  const count = tech.blows(arm.n);
   f.fury = 0;
-  let total = o.maxHp * 0.22 * clamp(f.hero.stats.dmg, 0.85, 1.15);
+  let total = o.maxHp * 0.22 * tech.power * clamp(f.hero.stats.dmg, 0.85, 1.15);
   if (race === 'ork') total *= 1 + (1 - f.hp / f.maxHp) * 0.5;
   if (race === 'sombras') total *= 0.7;
   if (race === 'demonio') { total *= 1.35; f.hp = Math.max(1, f.hp - f.maxHp * 0.08); }
-  if (race === 'anao') f.stone = arm.n * arm.gap + 50;
   if (race === 'zumbi' && o.onGround) o.root = 80;
-  const base = { name: 'Mil Sombras', zone: 'high', kb: arm.kb || 2, hstun: 22, bstun: 12, dmg: 8, sup: group,
+  const base = { name: 'Fúria', zone: 'high', kb: arm.kb || 2, hstun: 22, bstun: 12, dmg: 8, sup: group,
     unblockable: race === 'sombras', leech: race === 'zumbi' ? 0.25 : 0 };
+  const grounded = style === 'brigao' || style === 'samurai';   // these two do not come from above
   let last = 0;
-  for (let k = 0; k < arm.n; k++) {
-    const move = Object.assign({}, base);
-    if (k === arm.n - 1) {                       // the element and the finish come with the last one
+  for (let k = 0; k < count; k++) {
+    const move = Object.assign({}, base), end = k === count - 1, b = tech.blow(k, arm);
+    if (end) {                                   // the element and the finish come with the last one
       Object.assign(move, { fx: el, dmg: 14, refund: race === 'humano' ? 35 : 0 });
       if (arm.launch) move.launch = arm.launch;
       if (el === 'gelo') move.freeze = 45;
     }
-    last = 24 + k * arm.gap;
-    spawnProj(m, i, f.x, f.y - 60, 0, arm.r || 20, 34, move, total / arm.n, hue, 'clone', {
-      delay: last, sup: true, pierce: true, side: (arm.front || k % 2 === 0 ? 1 : -1) * f.facing,
-      dive: arm.rain ? 'rain' : race === 'dragao' ? 'dive' : null, homing: race === 'elfo', arrow: arm.rain });
+    if (style === 'brigao') move.kb = end ? 9 : 7;
+    last = b.delay;
+    const dives = style === 'ninja' || style === 'cavaleiro';
+    spawnProj(m, i, f.x, f.y - 60, 0, arm.r || (style === 'monge' ? 40 : style === 'mistico' ? (end ? 56 : 30) : 20), 34, move, total / count, hue, b.kind, {
+      delay: b.delay, sup: true, pierce: true, side: (arm.front || k % 2 === 0 ? 1 : -1) * f.facing,
+      dive: dives && arm.rain ? 'rain' : dives && race === 'dragao' ? 'dive' : null,
+      homing: race === 'elfo' || (grounded && race === 'dragao'), arrow: arm.rain, k, end, lead: style === 'brigao' ? end : k === 0 });
   }
+  if (race === 'anao') f.stone = last + 20;
   if (race === 'ciborgue') for (let k = 0; k < 2; k++) {
     last += 8;
     spawnProj(m, i, f.x, f.y - 70, 0, 12, 60, Object.assign({}, base), o.maxHp * 0.035, hue, 'flecha', { delay: last, sup: true, pierce: true, side: f.facing, shot: true, el });
   }
   castState(f, last + 12);
-  f.atk.sup = true;
+  f.atk.sup = style;
   m.events.push({ type: 'super', by: i, name: superName(f.hero), x: f.x, y: f.y - FIGHTER_H * 0.5, syn: f.hero.syn });
 }
 
-/* A shadow picks its path only as it leaves, so it can still be jumped. */
+/* While a blow is still waiting: the brawler keeps charging at the rival. */
+function chargeShadow(m, p) {
+  if (p.kind !== 'rush' || !p.lead) return;
+  const f = m.fighters[p.owner], d = m.fighters[1 - p.owner];
+  if (gap(f, d) > 74) { f.facing = toward(f, d); f.x = inStage(f.x + f.facing * Math.min(13, gap(f, d) - 74)); }
+}
+
+/* A blow picks its path only as it leaves, so it can still be avoided. */
 function aimShadow(m, p) {
   const f = m.fighters[p.owner], d = m.fighters[1 - p.owner];
   p.y = d.y - 60;
-  if (p.shot) { p.x = f.x + p.side * 30; p.y = f.y - 70; p.vx = p.side * 15; }
-  else if (p.dive) {                             // from above, at an angle
+  if (p.shot) { p.x = f.x + p.side * 30; p.y = f.y - 70; p.vx = p.side * 15; return; }
+  if (p.dive) {                                  // from above, at an angle
     const steep = p.dive === 'rain' ? 9 : 11;
     p.x = d.x - p.side * steep * 13; p.y = d.y - 60 - 13 * 12; p.vx = p.side * steep; p.vy = 12;
+    return;
+  }
+  if (p.kind === 'palm') { p.x = d.x; p.y = GROUND - 250; p.vx = 0.01; p.vy = 15; }
+  else if (p.kind === 'eclipse') {
+    p.x = d.x + (p.end ? 0 : (p.k % 3 - 1) * 55); p.y = GROUND - 310; p.vx = 0.01; p.vy = 14;
+  } else if (p.kind === 'rush') {                // only lands if the charge arrived
+    if (gap(f, d) > 150) { p.dead = true; return; }
+    p.x = d.x; p.vx = f.facing * 0.01; p.life = 4;
+  } else if (p.kind === 'slash') {
+    if (p.lead) {                                // the step through to the other side
+      const way = toward(f, d);
+      f.x = inStage(d.x + way * 120); f.facing = -way;
+      fxEvent(m, 'void', elementOf(f.hero).key, f.x, f.y - 60);
+    }
+    p.x = d.x; p.vx = 0.01; p.life = 9;
+    if (!p.homing) p.y = GROUND - 60;            // a cut along the ground: jumping clears it
+  } else if (p.kind === 'army') {
+    const way = toward(f, d);
+    p.x = f.x - way * 40; p.y = GROUND - 55; p.vx = way * 10; p.life = 110;
   } else { p.x = clamp(d.x - p.side * 220, -40, STAGE_W + 40); p.vx = p.side * 14; }
 }
