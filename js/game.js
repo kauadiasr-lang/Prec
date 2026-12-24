@@ -652,7 +652,11 @@ function onEvent(ev) {
       if (!G.versus && ev.by !== G.localIdx) rumble(ev.big ? 60 : 25);
       G.tally[ev.by].hits++;
       G.tally[ev.by].combo = Math.max(G.tally[ev.by].combo, ev.combo);
-      if (ev.combo >= 2) G.calls.push({ text: `${ev.combo} GOLPES`, x: ev.x, y: ev.y - 90, at: performance.now() });
+      if (G.training) {                                       // what the string is worth so far
+        G.comboDmg = ev.combo > 1 ? G.comboDmg + ev.dmg : ev.dmg;
+        G.calls = G.calls.filter(c => !c.damage);
+        G.calls.push({ damage: true, text: `${Math.round(G.comboDmg)} DE DANO`, x: ev.x, y: ev.y - 90, at: performance.now() });
+      }
       G.impacts.push({ x: ev.x, y: ev.y, hue: ev.syn.hue, big: ev.big, t: 0 });
       burst(ev.x, ev.y, ev.syn, ev.big ? 22 : 10);
       sound(ev.syn, ev.big ? 0 : 2, ev.big ? 0.22 : 0.12, ev.big ? 0.28 : 0.18);
