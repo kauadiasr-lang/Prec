@@ -125,6 +125,29 @@ function show(view) {
   G.view = view;
   if (view === 'menu') newMenuHeroes();
   document.querySelectorAll('.screen').forEach(s => s.classList.toggle('active', s.id === 'v-' + view));
+  guardBack();
+}
+
+/* The phone's (or browser's) Back goes back one screen of the game instead of
+   leaving the page: one extra history entry is kept while away from the menu. */
+let backGuard = false;
+function guardBack() {
+  if (G.view === 'menu' || backGuard) return;
+  try { history.pushState({ prec: 1 }, ''); backGuard = true; } catch (e) { /* not allowed here */ }
+}
+
+function goBack() {
+  backGuard = false;
+  if (G.view === 'menu') { history.back(); return; }          // a leftover entry: really leave
+  if (G.view === 'fight') toggleMenu();                        // never drops a fight by accident
+  else {
+    const button = G.view === 'result' ? $('btn-menu')
+      : G.view === 'lobby' ? $('btn-lobby-back')
+      : G.view === 'room' ? $('btn-leave-room')
+      : document.querySelector(`#v-${G.view} [data-go]`);
+    if (button) button.click();
+  }
+  guardBack();
 }
 
 function toggleSound(muted = !G.muted) {
@@ -1068,6 +1091,7 @@ function forfeit(loser) {
 }
 
 function bindUI() {
+  window.addEventListener('popstate', goBack);
   // leaving the tab mid-fight pauses it; online the friend is still playing, so it goes on
   document.addEventListener('visibilitychange', () => {
     if (document.hidden && G.view === 'fight' && G.match && !G.match.over && !G.netMode && !G.paused) toggleMenu();
