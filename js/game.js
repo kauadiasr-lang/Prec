@@ -126,6 +126,25 @@ function show(view) {
   if (view === 'menu') newMenuHeroes();
   document.querySelectorAll('.screen').forEach(s => s.classList.toggle('active', s.id === 'v-' + view));
   guardBack();
+  keepScreenOn();
+}
+
+/* The screen stays lit while waiting in a room or fighting (gamepad players
+   never touch it). The browser drops the lock when the tab is hidden. */
+let wakeLock = null, wakeAsking = false;
+async function keepScreenOn() {
+  const wanted = (G.view === 'fight' || G.view === 'room') && !document.hidden;
+  if (!navigator.wakeLock || wakeAsking) return;
+  if (!wanted) { if (wakeLock) { wakeLock.release().catch(() => {}); wakeLock = null; } return; }
+  if (wakeLock) return;
+  wakeAsking = true;
+  try {
+    const lock = await navigator.wakeLock.request('screen');
+    lock.addEventListener('release', () => { if (wakeLock === lock) wakeLock = null; });
+    wakeLock = lock;
+  } catch (e) { /* low battery or not allowed: the screen behaves as usual */ }
+  wakeAsking = false;
+  if (wakeLock && G.view !== 'fight' && G.view !== 'room') keepScreenOn();   // left while asking
 }
 
 /* The phone's (or browser's) Back goes back one screen of the game instead of
@@ -1092,6 +1111,7 @@ function forfeit(loser) {
 
 function bindUI() {
   window.addEventListener('popstate', goBack);
+  document.addEventListener('visibilitychange', keepScreenOn);
   // leaving the tab mid-fight pauses it; online the friend is still playing, so it goes on
   document.addEventListener('visibilitychange', () => {
     if (document.hidden && G.view === 'fight' && G.match && !G.match.over && !G.netMode && !G.paused) toggleMenu();
