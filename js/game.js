@@ -787,8 +787,21 @@ function checkOver() {
 
 /* ---------------- main loop ---------------- */
 
+/* Between fights, Start on the gamepad presses the obvious button: ready or rematch. */
+let menuStart = true;                               // a Start still held from the fight does not count
+function padMenu() {
+  const pads = navigator.getGamepads ? Array.from(navigator.getGamepads()) : [];
+  const start = pads.some(g => g && g.connected && g.buttons[9] && g.buttons[9].pressed);
+  if (start && !menuStart) {
+    const button = G.view === 'room' ? $('btn-ready') : G.view === 'result' ? $('btn-rematch') : null;
+    if (button && !button.disabled && !button.classList.contains('hidden')) button.click();
+  }
+  menuStart = start;
+}
+
 function frame(now) {
   requestAnimationFrame(frame);
+  if (G.view === 'fight') menuStart = true; else padMenu();
   pump(now);
 }
 
