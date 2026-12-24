@@ -220,3 +220,5 @@ body.touch:has(#v-fight.active) #btn-sound { display: none; }
 body.touch #intro { cursor: pointer; }
 #result-stats { text-align: center; white-space: pre-line; line-height: 1.7; }
 #result-score { text-align: center; }
+#roster .record { margin: 0; font-size: 13px; text-align: center; color: #ffcf3a; }
+#roster .slot { grid-template-rows: 1fr; grid-auto-rows: auto; }

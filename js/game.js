@@ -74,7 +74,7 @@ const KEYMAP_P2 = [
 /* ---------------- save ---------------- */
 
 function defaultMeta() {
-  return { coins: START_COINS, roster: [], candidate: null, usedNames: [], stats: { matches: 0, wins: 0, losses: 0 } };
+  return { coins: START_COINS, roster: [], candidate: null, usedNames: [], stats: { matches: 0, wins: 0, losses: 0 }, record: {} };
 }
 
 function sanitizeMeta(d) {
@@ -90,6 +90,11 @@ function sanitizeMeta(d) {
       const v = Number(d.stats[k]);
       if (Number.isFinite(v) && v >= 0) m.stats[k] = Math.floor(v);
     }
+  }
+  // wins and losses of each soldier still in the team
+  for (const h of m.roster) {
+    const r = d.record && Object.prototype.hasOwnProperty.call(d.record, h.name) && d.record[h.name];
+    if (r) m.record[h.name] = [0, 1].map(i => Math.max(0, Math.floor(Number(r[i]) || 0)));
   }
   return m;
 }
@@ -190,6 +195,11 @@ function renderPicker(id) {
 }
 
 function renderFixed() {
+  // nobody to fight with and no coins to recruit would be a dead end: a free soldier
+  if (!G.meta.roster.length && !G.meta.candidate && G.meta.coins < ROLL_COST) {
+    G.meta.coins = ROLL_COST;
+    saveMeta();
+  }
   $('coins').textContent = G.meta.coins;
   $('roster-count').textContent = G.meta.roster.length;
   if (G.picked && !G.meta.roster.some(h => h.name === G.picked.name)) G.picked = null;
@@ -199,7 +209,8 @@ function renderFixed() {
     const h = G.meta.roster[i];
     const div = document.createElement('div');
     div.className = 'slot';
-    div.innerHTML = h ? `${heroCard(h)}<button class="danger" data-del="${i}">Apagar soldado</button>` : '<div class="empty">Vaga livre</div>';
+    const rec = h && G.meta.record[h.name];
+    div.innerHTML = h ? `${heroCard(h)}${rec ? `<p class="record">🏆 ${rec[0]} ${rec[0] === 1 ? 'vitória' : 'vitórias'} · ${rec[1]} ${rec[1] === 1 ? 'derrota' : 'derrotas'}</p>` : ''}<button class="danger" data-del="${i}">Apagar soldado</button>` : '<div class="empty">Vaga livre</div>';
     r.appendChild(div);
   }
   const c = $('candidate');
@@ -684,6 +695,11 @@ function finishMatch() {
   else { title = 'DERROTA'; G.meta.stats.losses++; }
   if (m && m.mode === 'fixed') reward = winner === G.localIdx ? Math.round(WIN_REWARD * (G.netMode ? 1 : LEVEL_REWARD[G.level])) : LOSS_REWARD;
   G.meta.coins += reward;
+  const fought = m && m.mode === 'fixed' && m.fighters[G.localIdx].hero.name;
+  if (fought && winner >= 0 && G.meta.roster.some(h => h.name === fought)) {
+    const rec = G.meta.record[fought] || (G.meta.record[fought] = [0, 0]);
+    rec[winner === G.localIdx ? 0 : 1]++;
+  }
   saveMeta();
   const mine = scores[G.localIdx], theirs = scores[1 - G.localIdx];
   const rewardText = m && m.mode === 'fixed'
