@@ -191,8 +191,8 @@ function applyHit(m, ai, di, move, raw, src = 'proj') {
     if (move.leech) a.hp = Math.min(a.maxHp, a.hp + dmg * move.leech);
     if (move.refund) a.fury = Math.min(FURY_MAX, a.fury + move.refund);
   } else {
-    gainFury(a, dmg / d.maxHp * 190);
-    gainFury(d, dmg / d.maxHp * 145);
+    gainFury(a, dmg / d.maxHp * 80);
+    gainFury(d, dmg / d.maxHp * 60);
   }
   if (d.stone === 0 && !(theirs.unflinching && LIGHT.includes(move.name))) {
     const planted = theirs.anchored && d.onGround && Math.abs(d.vx) < 0.5;
@@ -736,7 +736,7 @@ function startSuper(m, i) {
   const f = m.fighters[i], o = m.fighters[1 - i], race = raceOf(f.hero).key, key = weaponOf(f.hero).key;
   const arm = SHADOW_ARMS[key], el = elementOf(f.hero).key, hue = f.hero.syn.hue, group = m.frame * 2 + i + 1;
   f.fury = 0;
-  let total = o.maxHp * 0.32 * clamp(f.hero.stats.dmg, 0.85, 1.15);
+  let total = o.maxHp * 0.22 * clamp(f.hero.stats.dmg, 0.85, 1.15);
   if (race === 'ork') total *= 1 + (1 - f.hp / f.maxHp) * 0.5;
   if (race === 'sombras') total *= 0.7;
   if (race === 'demonio') { total *= 1.35; f.hp = Math.max(1, f.hp - f.maxHp * 0.08); }
