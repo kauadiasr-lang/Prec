@@ -261,3 +261,8 @@ body.touch #intro { cursor: pointer; }
 #touch #touch-fury { display: none; position: absolute; right: 0; bottom: 100%; margin-bottom: 8px; width: 96px; height: 46px; border-radius: 23px; background: linear-gradient(180deg, #ff6a3c, #8a140c); font-size: 15px; }
 body.fury #touch #touch-fury { display: block; }
 body.fury #touch #touch-fury.on { background: #ffcf3a; }
+
+/* training: change character, under the clock */
+#btn-swap { display: none; position: absolute; left: 50%; top: 17%; transform: translateX(-50%); padding: 4px 12px; border-radius: 14px; border: 1px solid #d9c58a; background: rgba(20,10,30,.75); font: 700 13px system-ui, sans-serif; white-space: nowrap; }
+body.training #btn-swap { display: block; }
+body.touch #btn-swap .key-hint { display: none; }

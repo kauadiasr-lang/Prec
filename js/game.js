@@ -737,6 +737,25 @@ function keepTraining(m) {
   if (rest && hasSuper(me.hero) && !m.projs.some(p => p.sup)) me.fury = FURY_MAX;
 }
 
+/* Training only: the next of the six characters, to try each technique. */
+function swapFighter() {
+  const m = G.match;
+  if (!G.training || !m || m.phase !== 'fight' || G.paused) return;
+  const i = G.localIdx, old = m.fighters[i], styles = Object.keys(TECHNIQUES);
+  const next = styles[(styles.indexOf(styleOf(old.hero)) + 1) % styles.length];
+  const rng = new Rng((Math.random() * 1e9) >>> 0);
+  let hero;
+  do hero = makeHero(rng, { names: new Set(), hues: [] }); while (styleOf(hero) !== next);
+  const f = newFighter(hero, old.x, old.facing);
+  Object.assign(f, { match: m, side: i, fury: FURY_MAX });
+  m.fighters[i] = f;
+  m.heroes[i] = hero;
+  m.projs = m.projs.filter(p => p.owner !== i);
+  if (synergyOf(hero).start) synergyOf(hero).start(m, i);
+  G.trainHp = null;
+  announce(superName(hero), 1.4);
+}
+
 /* ---------------- effects ---------------- */
 
 function announce(text, dur) {
@@ -1048,6 +1067,7 @@ function drawFrame(now) {
   const ctx = G.ctx;
   ctx.setTransform(1, 0, 0, 1, 0, 0);
   if (calm.matches) G.shake = 0;
+  document.body.classList.toggle('training', !!G.training && G.match.phase === 'fight');
   document.body.classList.toggle('fury', superReady(G.match.fighters[G.localIdx]));
   drawFight(ctx, G, now / 1000);
   if (G.shake > 0.3) G.shake *= 0.85; else G.shake = 0;
@@ -1212,6 +1232,8 @@ function bindUI() {
   try { muted = localStorage.getItem('prec-muted') === '1'; } catch (e) { /* no storage */ }
   toggleSound(muted);
   $('btn-sound').addEventListener('click', e => { toggleSound(); e.currentTarget.blur(); });
+  $('btn-swap').addEventListener('click', () => { swapFighter(); $('btn-swap').blur(); });
+  window.addEventListener('keydown', e => { if (e.code === 'KeyT' && e.target.tagName !== 'INPUT') swapFighter(); });
   window.addEventListener('keydown', e => { if (e.code === 'KeyM' && e.target.tagName !== 'INPUT' && e.target.tagName !== 'TEXTAREA') toggleSound(); });
 
   const on = (id, fn) => $(id).addEventListener('click', () => { ensureAudio(); fn(); });
