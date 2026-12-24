@@ -156,9 +156,9 @@ function paintedSprite(key, hue) {
   const [img, accent] = imgs;
   const [x0, x1] = WEAPON_BOX[key];
   const bow = key === 'arco';
-  const k = bow ? 96 / img.naturalHeight : (x1 - x0) / img.naturalWidth;   // world units per pixel
+  const k = bow ? 96 / img.naturalHeight : (x1 - x0) / img.naturalWidth * (key === 'manopla' ? 1.25 : 1);   // world units per pixel
   const w = img.naturalWidth * k, h = img.naturalHeight * k;
-  const left = bow ? 2 - w / 2 : x0, top = -h * WEAPON_ART[key].grip;
+  const left = bow ? 2 - w / 2 : key === 'manopla' ? -w * 0.56 : x0, top = -h * WEAPON_ART[key].grip;
   const c = document.createElement('canvas');
   c.width = Math.ceil(w + 8) * 4; c.height = Math.ceil(h + 8) * 4;
   const g = c.getContext('2d');

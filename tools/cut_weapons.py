@@ -11,7 +11,7 @@ import numpy as np
 from PIL import Image
 from scipy import ndimage
 
-from cut_sprites import ROOT, key, accent_layer
+from cut_sprites import ROOT, key
 
 ORDER = ['faca', 'martelo', 'espada', 'lanca', 'manopla', 'arco']
 
@@ -34,6 +34,26 @@ def pieces(rgba):
         yield crop
 
 
+def accent_layer(rgba):
+    """Grey copy of the blue gems and glows (their blue runs towards cyan)."""
+    hsv = np.asarray(Image.fromarray(rgba[..., :3]).convert('HSV')).astype(np.float32)
+    hue, sat, val = hsv[..., 0] * 360 / 255, hsv[..., 1] / 255, hsv[..., 2] / 255
+    weight = np.clip(1 - (np.abs(hue - 205) - 24) / 12, 0, 1) * np.clip((sat - 0.42) / 0.16, 0, 1) * np.clip((val - 0.3) / 0.15, 0, 1)
+    grey = np.clip(val * 265, 0, 255)
+    return np.dstack([grey, grey, grey, weight * rgba[..., 3]]).astype(np.uint8)
+
+
+def bow_string_right(crop):
+    """True when the straight string is on the right side of a standing bow."""
+    solid = crop[..., 3] > 60
+    middle = solid[int(len(solid) * 0.25):int(len(solid) * 0.3)]
+    cols = np.nonzero(middle.any(axis=0))[0]
+    # the string is the thinnest stroke crossing that band
+    runs = np.split(cols, np.nonzero(np.diff(cols) > 1)[0] + 1)
+    thin = min(runs, key=len)
+    return thin.mean() > crop.shape[1] / 2
+
+
 def grip_row(crop):
     """Height of the handle, as a fraction: the middle of the leftmost stretch."""
     part = crop[:, :max(2, int(crop.shape[1] * 0.15)), 3] > 60
@@ -46,6 +66,8 @@ def main():
     out.mkdir(parents=True, exist_ok=True)
     table = {}
     for name, crop in zip(ORDER, pieces(key(Image.open(sheet)))):
+        if name == 'arco' and bow_string_right(crop):
+            crop = crop[:, ::-1]                 # the string belongs behind, the belly forward
         # about four pixels per world unit is enough; the sheet is usually larger
         scale = min(1, 480 / max(crop.shape[:2]))
         img = Image.fromarray(crop).resize((round(crop.shape[1] * scale), round(crop.shape[0] * scale)), Image.LANCZOS)
