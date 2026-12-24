@@ -92,7 +92,7 @@ function renderRoom() {
   picker.classList.toggle('hidden', !fixed);
   picker.innerHTML = fixed && G.meta.roster.length
     ? G.meta.roster.map((h, i) => `<button type="button" data-pick="${i}" class="${ROOM.me.hero && ROOM.me.hero.name === h.name ? 'sel' : ''}">${esc(h.name)}</button>`).join('')
-    : fixed ? '<p class="hint">Você não tem soldados: saia da sala e recrute um no Modo Fixo.</p>' : '';
+    : fixed ? `<p class="hint">Você ainda não tem soldados.</p><button type="button" data-recruit="1">Recrutar um soldado${G.meta.candidate || G.meta.coins < ROLL_COST ? '' : ` (${ROLL_COST} moedas)`}</button>` : '';
   const button = $('btn-ready');
   button.disabled = fixed && !ROOM.me.hero;
   button.textContent = ROOM.me.ready ? 'ESPERANDO O AMIGO… (tocar cancela)' : ROOM.games ? 'REVANCHE' : 'PRONTO';
@@ -117,12 +117,20 @@ function bindRoom() {
     setTimeout(() => peer && peer.close(), 300);
     leftRoom('Você saiu da sala.');
   });
-  $('room-picker').addEventListener('click', e => {
-    const i = e.target.dataset ? e.target.dataset.pick : undefined;
-    if (i === undefined || !ROOM) return;
-    G.picked = G.meta.roster[Number(i)];
+  const use = hero => {
+    G.picked = hero;
     ROOM.me = { hero: myRoomHero(), ready: false };
     G.net.send({ t: 'pick', hero: ROOM.me.hero });
     renderRoom();
+  };
+  $('room-picker').addEventListener('click', e => {
+    if (!ROOM) return;
+    const d = e.target.dataset || {};
+    if (d.recruit && !G.meta.roster.length) {          // a first soldier without leaving the room
+      renderFixed();                                    // tops up the coins of someone who ran out
+      rollCandidate();
+      keepCandidate();
+      if (G.meta.roster.length) use(G.meta.roster[0]);
+    } else if (d.pick !== undefined) use(G.meta.roster[Number(d.pick)]);
   });
 }
