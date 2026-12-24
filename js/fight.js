@@ -720,12 +720,14 @@ const SHADOW_RACE = {
    a moment ago is taken back, cooldown and all. */
 const PAIR_FRAMES = 8;
 function rememberCast(m, f) {
-  if (superReady(f)) f.before = { at: m.frame, cd: f.cd, wcd: f.wcd, shield: f.shield };
+  if (superReady(f)) f.before = { at: m.frame, cd: f.cd, wcd: f.wcd, shield: f.shield,
+    x: f.x, y: f.y, vx: f.vx, facing: f.facing, hidden: f.hidden, still: f.still, foe: m.fighters[1 - m.fighters.indexOf(f)].x };
 }
 function takeBack(m, i) {
   const f = m.fighters[i], was = f.before;
   if (!was || m.frame - was.at > PAIR_FRAMES) return;
-  f.cd = was.cd; f.wcd = was.wcd; f.shield = was.shield;
+  for (const k of ['cd', 'wcd', 'shield', 'x', 'y', 'vx', 'facing', 'hidden', 'still']) f[k] = was[k];
+  m.fighters[1 - i].x = was.foe;                   // a teleport may have shoved the rival
   m.projs = m.projs.filter(p => p.owner !== i || p.born < was.at);
 }
 
