@@ -243,3 +243,7 @@ body.touch #intro { cursor: pointer; }
   #pause > p { order: -2; }
   #pause .pause-buttons { order: -1; }
 }
+
+/* Three result buttons do not fit side by side on a narrow phone. */
+#v-result .actions { flex-wrap: wrap; justify-content: center; }
+@media (max-width: 520px) { #result-winner canvas { width: 120px; } }
