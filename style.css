@@ -237,3 +237,9 @@ body.touch #intro { cursor: pointer; }
 #result-winner canvas { width: 170px; height: auto; border: 2px solid var(--gold); border-radius: 10px; background: linear-gradient(180deg, #05040a, #1a1224); }
 #result-winner figcaption { font-weight: 700; margin-top: 4px; }
 @media (max-height: 560px) { #result-winner { display: none; } }   /* the buttons matter more on a short screen */
+
+/* On a phone the hero sheets are long: the buttons come first, no scrolling to find them. */
+@media (max-width: 760px), (max-height: 560px) {
+  #pause > p { order: -2; }
+  #pause .pause-buttons { order: -1; }
+}
