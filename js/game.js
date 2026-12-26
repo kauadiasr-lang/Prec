@@ -880,7 +880,12 @@ function onEvent(ev) {
     case 'roundEnd':
       if (ev.reason === 'ko') { AudioSys.explosion(); G.shake = 14; G.slow = 900; rumble(160);
         const win = G.match.fighters[ev.winner];             // won without a scratch
-        announce(win && win.hp >= win.maxHp ? 'PERFEITO!' : 'K.O.!', 1.6);
+        announce(ev.fatal ? 'FÚRIA FATAL!' : win && win.hp >= win.maxHp ? 'PERFEITO!' : 'K.O.!', 1.6);
+        if (ev.fatal) {                                      // the technique finished it: longer and brighter
+          const lost = G.match.fighters[1 - ev.winner];
+          G.shake = 22; G.slow = 1700;
+          for (const up of [40, 90, 140]) burst(lost.x, lost.y - up, win.hero.syn, 26);
+        }
       }
       else announce(ev.winner < 0 ? 'EMPATE' : 'TEMPO!', 1.4);
       break;

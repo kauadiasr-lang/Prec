@@ -224,7 +224,7 @@ function applyHit(m, ai, di, move, raw, src = 'proj') {
     a.hp -= Math.max(1, Math.round(dmg * PERK.thorns));
     if (a.hp <= 0) { a.hp = 0; endRound(m, di, 'ko'); return; }
   }
-  if (d.hp <= 0 && !revive(m, di)) { d.hp = 0; endRound(m, ai, 'ko'); }
+  if (d.hp <= 0 && !revive(m, di)) { d.hp = 0; endRound(m, ai, 'ko', !!move.sup); }
 }
 
 function revive(m, i) {
@@ -575,7 +575,7 @@ function explode(m, p) {
   if (Math.abs(d.x - p.x) < 96 && Math.abs(d.y - 60 - p.y) < 90) tickDamage(m, p.owner, 1 - p.owner, Math.max(1, Math.round(p.dmg * 0.6)));
 }
 
-function endRound(m, winner, reason) {
+function endRound(m, winner, reason, fatal = false) {
   if (m.training && reason === 'ko') {            // in training nobody falls, however big the blow
     const f = m.fighters[1 - winner];
     f.hp = f.maxHp * 0.15;
@@ -595,7 +595,7 @@ function endRound(m, winner, reason) {
     loser.vy = -9;
     loser.vx = m.fighters[winner].facing * 7;
   }
-  m.events.push({ type: 'roundEnd', reason, winner });
+  m.events.push({ type: 'roundEnd', reason, winner, fatal });
 }
 
 function roundHeroes(m) {
