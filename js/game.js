@@ -74,7 +74,7 @@ const KEYMAP_P2 = [
 /* ---------------- save ---------------- */
 
 function defaultMeta() {
-  return { coins: START_COINS, roster: [], candidate: null, usedNames: [], stats: { matches: 0, wins: 0, losses: 0 }, record: {}, streak: {}, tower: 0 };
+  return { coins: START_COINS, roster: [], candidate: null, usedNames: [], stats: { matches: 0, wins: 0, losses: 0 }, record: {}, streak: {}, tower: 0, hunt: null, huntBest: 0 };
 }
 
 function sanitizeMeta(d) {
@@ -97,6 +97,9 @@ function sanitizeMeta(d) {
   }
   const floors = Number(d.tower);                     // highest tower floor ever won
   if (Number.isFinite(floors) && floors > 0) m.tower = Math.min(10, Math.floor(floors));
+  m.hunt = sanitizeHunt(d.hunt);
+  const best = Number(d.huntBest);
+  if (Number.isFinite(best) && best > 0) m.huntBest = Math.floor(best);
   // wins and losses of each soldier still in the team
   for (const h of m.roster) {
     const r = d.record && Object.prototype.hasOwnProperty.call(d.record, h.name) && d.record[h.name];
@@ -359,8 +362,9 @@ function startLocal(mode, seed, heroes) {
   G.netMode = false;
   G.localIdx = 0;
   G.net = null;
-  G.level = G.tower ? towerTier(G.tower) : document.querySelector('input[name=level]:checked').value;
-  G.bot = new Bot(seed ^ 0x51ed, G.tower ? towerSkill(G.tower) : LEVELS[G.level]);
+  const wins = G.hunt ? G.meta.hunt.wins : 0;
+  G.level = G.hunt ? huntLevel(wins) : G.tower ? towerTier(G.tower) : document.querySelector('input[name=level]:checked').value;
+  G.bot = new Bot(seed ^ 0x51ed, G.hunt ? huntSkill(wins) : G.tower ? towerSkill(G.tower) : LEVELS[G.level]);
   const same = heroes && heroes.map(sanitizeHero);      // untouched copies for a rematch
   G.rematch = () => startLocal(mode, (Math.random() * 4294967296) >>> 0, same);
   G.match = createMatch({ mode, seed, heroes });
@@ -405,6 +409,7 @@ function beginFight() {
 
 function onStartSetup() {
   ensureAudio();
+  G.hunt = false;
   const opp = document.querySelector('input[name=opp]:checked').value;
   if (G.setupMode === 'fixed' && !G.picked) {
     $('setup-msg').textContent = 'Escolha um soldado primeiro.';
@@ -449,6 +454,7 @@ function openInvite() {
   G.versus = false;
   G.training = false;
   G.tower = 0;
+  G.hunt = false;
   openLobby();
   $('v-lobby').classList.add('invited');                // "join" comes first
   $('room-input').value = code;
@@ -594,6 +600,7 @@ function beginNetMatch(localIdx, mode, seed, heroes) {
     }
   }
   G.netMode = true;
+  G.hunt = false;
   G.training = false;
   $('btn-quit').textContent = 'Desistir';
   G.versus = false;
@@ -927,6 +934,7 @@ function finishMatch() {
   if (winner === G.localIdx) { title = 'VITÓRIA'; G.meta.stats.wins++; }
   else if (winner < 0) title = 'EMPATE';
   else { title = 'DERROTA'; G.meta.stats.losses++; }
+  if (G.hunt && !G.netMode) { saveMeta(); finishHunt(winner, scores); closeNet(); return; }
   if (m && m.mode === 'fixed') reward = winner === G.localIdx ? Math.round(WIN_REWARD * (G.netMode ? 1 : LEVEL_REWARD[G.level])) : LOSS_REWARD;
   G.meta.coins += reward;
   if (winner >= 0) countRecord(m, winner === G.localIdx);
@@ -1274,6 +1282,7 @@ function bindUI() {
   $('room-input').addEventListener('input', e => { e.target.value = cleanRoom(e.target.value); });
   $('room-input').addEventListener('keydown', e => { if (e.key === 'Enter') onRoomJoin(); });
   bindRoom();
+  bindHunt();
   on('btn-host', onHost);
   on('btn-host-connect', onHostConnect);
   on('btn-guest-join', onGuestJoin);
@@ -1282,6 +1291,7 @@ function bindUI() {
     G.paused = false;
     if (G.netMode && ROOM) { G.net.send({ t: 'quit', n: ROOM.games }); forfeit(G.localIdx); return; }
     if (G.netMode) closeNet();
+    else if (G.hunt) { if (G.match && !G.match.over) endHunt(); }
     else if (!G.training && !G.versus && G.match && !G.match.over) {   // giving up is a defeat
       countStreak(false, true);
       G.meta.stats.matches++;
@@ -1296,6 +1306,7 @@ function bindUI() {
   on('btn-rematch', () => G.rematch());
   on('btn-again', () => {
     if (G.netMode) closeNet();
+    if (G.hunt) { openHunt(); return; }
     renderSetup();
     show('setup');
   });
@@ -1334,6 +1345,7 @@ function bindUI() {
     G.meta = loadMeta();
     if (G.view === 'fixed') renderFixed();
     else if (G.view === 'setup') renderSetup();
+    else if (G.view === 'hunt') renderHunt();
     else if (G.view === 'room') renderRoom();
   });
 }

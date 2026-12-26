@@ -266,3 +266,13 @@ body.fury #touch #touch-fury.on { background: #ffcf3a; }
 #btn-swap { display: none; position: absolute; left: 50%; top: 17%; transform: translateX(-50%); padding: 4px 12px; border-radius: 14px; border: 1px solid #d9c58a; background: rgba(20,10,30,.75); font: 700 13px system-ui, sans-serif; white-space: nowrap; }
 body.training #btn-swap { display: block; }
 body.touch #btn-swap .key-hint { display: none; }
+
+/* Modo Caçada */
+#btn-hunt { grid-column: 1 / -1; }
+#hunt-me .card, #hunt-side .card { max-width: 340px; margin: 0 auto; }
+.pieces { list-style: none; padding: 0; margin: 10px auto; max-width: 340px; display: grid; gap: 4px; font-size: 14px; }
+.pieces i { display: inline-block; min-width: 76px; color: var(--mute); font-style: normal; }
+#hunt-side .loot { display: block; width: 100%; max-width: 420px; margin: 0 auto 10px; text-align: left; }
+#hunt-side .loot small { display: block; color: var(--mute); margin-top: 3px; font-weight: 400; }
+#hunt-side > .ghost { display: block; margin: 0 auto; }
+@media (max-width: 760px) { #v-hunt.looting .cols > div:last-child { order: -1; } }

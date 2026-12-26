@@ -14,7 +14,7 @@
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
-<link rel="stylesheet" href="style.css?v=80">
+<link rel="stylesheet" href="style.css?v=81">
 </head>
 <body>
   <button id="btn-sound" type="button" title="Ligar ou desligar o som (M)" aria-label="Som">🔊</button>
@@ -28,6 +28,7 @@
     <div class="menu">
       <button id="btn-fixed" class="big">MODO FIXO <small>Monte um time de até 3 soldados</small></button>
       <button id="btn-random" class="big">MODO SORTE <small>Dois heróis novos a cada rodada</small></button>
+      <button id="btn-hunt" class="big">MODO CAÇADA <small>Vença e leve uma peça do derrotado</small></button>
       <button id="btn-help" class="ghost">Como jogar</button>
     </div>
   </section>
@@ -51,6 +52,29 @@
       </div>
     </div>
     <div class="actions"><button id="btn-setup-fixed" class="big">LUTAR →</button></div>
+  </section>
+
+  <!-- ============ HUNT ============ -->
+  <section id="v-hunt" class="screen">
+    <header class="bar">
+      <button class="ghost" data-go="menu">← Menu</button>
+      <h2>Modo Caçada</h2>
+      <span class="coins" id="hunt-score"></span>
+    </header>
+    <div class="cols">
+      <div>
+        <h3>Você</h3>
+        <div id="hunt-me"></div>
+      </div>
+      <div>
+        <h3 id="hunt-side-title"></h3>
+        <div id="hunt-side"></div>
+      </div>
+    </div>
+    <div class="actions">
+      <button id="btn-hunt-go" class="big">CAÇAR →</button>
+      <button id="btn-hunt-drop" class="ghost">Recomeçar do zero</button>
+    </div>
   </section>
 
   <!-- ============ MATCH SETUP ============ -->
@@ -228,29 +252,30 @@
 
 </div>
 
-<script src="js/core.js?v=80"></script>
-<script src="js/heroes.js?v=80"></script>
-<script src="js/races.js?v=80"></script>
-<script src="js/weapons.js?v=80"></script>
-<script src="js/arts.js?v=80"></script>
-<script src="js/fight.js?v=80"></script>
-<script src="js/balance.js?v=80"></script>
-<script src="js/atlas.js?v=80"></script>
-<script src="js/elements.js?v=80"></script>
-<script src="js/sprites.js?v=80"></script>
-<script src="js/racedraw.js?v=80"></script>
-<script src="js/weaponatlas.js?v=80"></script>
-<script src="js/weapondraw.js?v=80"></script>
-<script src="js/artsdraw.js?v=80"></script>
-<script src="js/specialsdraw.js?v=80"></script>
-<script src="js/render.js?v=80"></script>
-<script src="js/bot.js?v=80"></script>
-<script src="js/ice.js?v=80"></script>
-<script src="js/net.js?v=80"></script>
-<script src="js/touch.js?v=80"></script>
-<script src="js/vendor/peerjs.min.js?v=80"></script>
-<script src="js/room.js?v=80"></script>
-<script src="js/friends.js?v=80"></script>
-<script src="js/game.js?v=80"></script>
+<script src="js/core.js?v=81"></script>
+<script src="js/heroes.js?v=81"></script>
+<script src="js/races.js?v=81"></script>
+<script src="js/weapons.js?v=81"></script>
+<script src="js/arts.js?v=81"></script>
+<script src="js/fight.js?v=81"></script>
+<script src="js/balance.js?v=81"></script>
+<script src="js/atlas.js?v=81"></script>
+<script src="js/elements.js?v=81"></script>
+<script src="js/sprites.js?v=81"></script>
+<script src="js/racedraw.js?v=81"></script>
+<script src="js/weaponatlas.js?v=81"></script>
+<script src="js/weapondraw.js?v=81"></script>
+<script src="js/artsdraw.js?v=81"></script>
+<script src="js/specialsdraw.js?v=81"></script>
+<script src="js/render.js?v=81"></script>
+<script src="js/bot.js?v=81"></script>
+<script src="js/ice.js?v=81"></script>
+<script src="js/net.js?v=81"></script>
+<script src="js/touch.js?v=81"></script>
+<script src="js/vendor/peerjs.min.js?v=81"></script>
+<script src="js/room.js?v=81"></script>
+<script src="js/friends.js?v=81"></script>
+<script src="js/hunt.js?v=81"></script>
+<script src="js/game.js?v=81"></script>
 </body>
 </html>
